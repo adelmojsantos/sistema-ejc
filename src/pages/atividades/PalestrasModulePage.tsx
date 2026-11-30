@@ -40,6 +40,7 @@ export function PalestrasModulePage() {
   const { encontros, encontroSelecionadoId: selectedEncontroId, encontroSelecionado } = useEncontros();
   const [palestras, setPalestras] = useState<Palestra[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
@@ -77,17 +78,18 @@ export function PalestrasModulePage() {
       .sort((a, b) => b.data_inicio.localeCompare(a.data_inicio));
   }, [encontros, selectedEncontro]);
 
-  const loadPalestras = async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadPalestras = async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
 
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       setPalestras(await palestraService.listarPorEncontro(selectedEncontroId));
     } catch (error) {
       console.error('Erro ao carregar palestras:', error);
       toast.error('Não foi possível carregar as palestras.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   };
 
@@ -132,11 +134,11 @@ export function PalestrasModulePage() {
       const total = await palestraService.copiarDoEncontro(copySourceId, selectedEncontroId);
       toast.success(`${total} palestra(s) copiada(s). Complete palestrante, resumo e foto.`);
       setIsCopyModalOpen(false);
-      await loadPalestras();
+      await loadPalestras({ silent: true });
     } catch (error) {
       console.error('Erro ao copiar palestras:', error);
       toast.error(error instanceof PalestraCopiaError ? error.message : 'Não foi possível copiar as palestras.');
-      await loadPalestras();
+      await loadPalestras({ silent: true });
     } finally {
       setIsCopying(false);
     }
@@ -201,7 +203,7 @@ export function PalestrasModulePage() {
       }
 
       closeModal();
-      await loadPalestras();
+      await loadPalestras({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar palestra:', error);
       toast.error('Não foi possível salvar a palestra.');
@@ -385,7 +387,7 @@ export function PalestrasModulePage() {
       await palestraService.excluir(deleteTarget.id);
       toast.success('Palestra removida.');
       setDeleteTarget(null);
-      await loadPalestras();
+      await loadPalestras({ silent: true });
     } catch (error) {
       console.error('Erro ao remover palestra:', error);
       toast.error('Não foi possível remover a palestra.');
@@ -442,7 +444,7 @@ export function PalestrasModulePage() {
             )}
           </div>
         ) : (
-          <div className="pessoa-grid palestras-list">
+          <div className="pessoa-grid palestras-list" data-refreshing={isRefreshing}>
             {palestras.map((palestra) => (
               <article key={palestra.id} className="pessoa-row palestras-row">
                 <div className="pessoa-row-main palestras-row-main">

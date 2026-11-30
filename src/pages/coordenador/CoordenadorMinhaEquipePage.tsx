@@ -50,6 +50,7 @@ import type { Equipe } from '../../types/equipe';
 import { useEncontros } from '../../contexts/EncontroContext';
 import { PessoaForm } from '../../components/pessoa/PessoaForm';
 import { useAuth } from '../../hooks/useAuth';
+import { useListPosition } from '../../hooks/useListPosition';
 import { supabase } from '../../lib/supabase';
 import { camisetaService } from '../../services/camisetaService';
 import { pesquisaSatisfacaoService } from '../../services/pesquisaSatisfacaoService';
@@ -173,6 +174,7 @@ export function CoordenadorMinhaEquipePage() {
   const [equipeAcesso, setEquipeAcesso] = useState<EquipeAcesso>('verde');
   const [liberaAcessoIntegrantes, setLiberaAcessoIntegrantes] = useState(false);
   const [editingPessoa, setEditingPessoa] = useState<Pessoa | null>(null);
+  const { rememberPosition, getItemProps } = useListPosition(!editingPessoa && !loading);
   const [isLoadingPessoaEdit, setIsLoadingPessoaEdit] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -553,8 +555,9 @@ export function CoordenadorMinhaEquipePage() {
         toast.success('Dados salvos com sucesso!');
       }
 
-      setEditingPessoa(null);
+      // Recarrega antes de fechar o formulário para a lista já reaparecer estável.
       const updatedMembers = await loadMembers();
+      setEditingPessoa(null);
       if (shouldConfirm && updatedMembers) {
         checkAllMembersConfirmed(updatedMembers);
       }
@@ -569,7 +572,9 @@ export function CoordenadorMinhaEquipePage() {
   const handleOpenPessoaEdit = async (pessoaId: string) => {
     setIsLoadingPessoaEdit(true);
     try {
-      setEditingPessoa(await pessoaService.buscarPorId(pessoaId));
+      const pessoa = await pessoaService.buscarPorId(pessoaId);
+      rememberPosition(pessoaId);
+      setEditingPessoa(pessoa);
     } catch (error) {
       console.error('Erro ao carregar dados completos da pessoa:', error);
       toast.error('Não foi possível carregar os dados completos para edição.');
@@ -1658,6 +1663,7 @@ export function CoordenadorMinhaEquipePage() {
                 </div>
               )}
               <div
+                {...getItemProps(p.id)}
                 className={`card animate-fade-in secretaria-team-member-card${isExpanded ? ' secretaria-team-member-card--expanded' : ''}${m.dados_confirmados ? '' : ' secretaria-team-member-card--pending'}`}
               >
                 <div

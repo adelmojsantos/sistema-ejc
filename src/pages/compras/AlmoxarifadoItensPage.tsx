@@ -71,6 +71,7 @@ export function AlmoxarifadoItensPage() {
   const [equipes, setEquipes] = useState<Equipe[]>([]);
   const [itens, setItens] = useState<AlmoxarifadoItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busca, setBusca] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
@@ -81,8 +82,9 @@ export function AlmoxarifadoItensPage() {
   const [editingItem, setEditingItem] = useState<AlmoxarifadoItem | null>(null);
   const [itemForm, setItemForm] = useState(itemFormInicial);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    (silent ? setIsRefreshing : setLoading)(true);
     try {
       const [categoriasData, unidadesData, equipesData, itensData] = await Promise.all([
         almoxarifadoService.listarTodasCategorias(),
@@ -98,7 +100,7 @@ export function AlmoxarifadoItensPage() {
       console.error('Erro ao carregar itens do almoxarifado:', error);
       toast.error('Não foi possível carregar os itens.');
     } finally {
-      setLoading(false);
+      (silent ? setIsRefreshing : setLoading)(false);
     }
   }, [busca]);
 
@@ -150,7 +152,7 @@ export function AlmoxarifadoItensPage() {
       setModalOpen(false);
       setEditingItem(null);
       setItemForm(itemFormInicial);
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar item:', error);
       toast.error('Não foi possível salvar o item.');
@@ -164,7 +166,7 @@ export function AlmoxarifadoItensPage() {
     try {
       await almoxarifadoService.atualizarItem(item.id, { ativo: !item.ativo });
       toast.success(item.ativo ? 'Item inativado.' : 'Item reativado.');
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao alterar item:', error);
       toast.error('Não foi possível alterar o item.');
@@ -192,7 +194,7 @@ export function AlmoxarifadoItensPage() {
         await almoxarifadoService.criarCategoria(form.nome, form.cor || null);
         toast.success('Categoria cadastrada.');
       }
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar categoria:', error);
       toast.error('Não foi possível salvar a categoria.');
@@ -206,7 +208,7 @@ export function AlmoxarifadoItensPage() {
     try {
       await almoxarifadoService.atualizarCategoria(categoria.id, { ativo: !categoria.ativo });
       toast.success(categoria.ativo ? 'Categoria inativada.' : 'Categoria reativada.');
-      await loadData();
+      await loadData({ silent: true });
       if (categoriaFiltro === categoria.id && categoria.ativo) {
         setCategoriaFiltro('');
       }
@@ -237,7 +239,7 @@ export function AlmoxarifadoItensPage() {
         await almoxarifadoService.criarUnidade(form.nome, form.sigla);
         toast.success('Unidade cadastrada.');
       }
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar unidade:', error);
       toast.error('Não foi possível salvar a unidade.');
@@ -251,7 +253,7 @@ export function AlmoxarifadoItensPage() {
     try {
       await almoxarifadoService.atualizarUnidade(unidade.id, { ativo: !unidade.ativo });
       toast.success(unidade.ativo ? 'Unidade inativada.' : 'Unidade reativada.');
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao alterar unidade:', error);
       toast.error('Não foi possível alterar a unidade.');
@@ -315,8 +317,8 @@ export function AlmoxarifadoItensPage() {
           </SelectField>
         </div>
         <div className="almox-actions">
-          <button type="button" className="btn-secondary" onClick={loadData} disabled={loading}>
-            {loading ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />}
+          <button type="button" className="btn-secondary" onClick={() => void loadData({ silent: true })} disabled={loading || isRefreshing}>
+            {loading || isRefreshing ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />}
             Atualizar
           </button>
           {canManage && (
@@ -344,7 +346,7 @@ export function AlmoxarifadoItensPage() {
         <div className="card empty-state">Nenhum item encontrado para os filtros atuais.</div>
       ) : (
         <>
-          <section className="almox-table-card">
+          <section className="almox-table-card" data-refreshing={isRefreshing}>
             <div className="almox-table-wrap">
               <table className="almox-table">
                 <thead>
@@ -386,7 +388,7 @@ export function AlmoxarifadoItensPage() {
             </div>
           </section>
 
-          <section className="almox-mobile-list">
+          <section className="almox-mobile-list" data-refreshing={isRefreshing}>
             {itensFiltrados.map((item) => (
               <article key={item.id} className={`almox-mobile-card ${!item.ativo ? 'is-inactive' : ''}`}>
                 <header>

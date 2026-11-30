@@ -6,6 +6,7 @@ interface PessoaCardProps {
     onEdit: (pessoa: Pessoa) => void;
     onDelete?: (pessoa: Pessoa) => void;
     onHistory?: (pessoa: Pessoa) => void;
+    itemProps?: Record<string, string>;
 }
 
 function formatTelefone(tel: string | null | undefined) {
@@ -48,7 +49,7 @@ function formatAddress(p: Pessoa) {
     }
 }
 
-export function PessoaCard({ pessoa, onEdit, onDelete, onHistory }: PessoaCardProps) {
+export function PessoaCard({ pessoa, onEdit, onDelete, onHistory, itemProps }: PessoaCardProps) {
     const { fullAddress, partAddress } = formatAddress(pessoa);
     const mapsUrl = fullAddress !== 'Endereço não informado'
         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${fullAddress}, Brazil`)}`
@@ -56,7 +57,7 @@ export function PessoaCard({ pessoa, onEdit, onDelete, onHistory }: PessoaCardPr
 
     return (
 
-        <div className="pessoa-row pessoa-card-row">
+        <div className="pessoa-row pessoa-card-row" {...itemProps}>
             {/* Avatar + Main Info */}
             <div className="pessoa-row-main">
                 <div className="pessoa-avatar small">

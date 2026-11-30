@@ -10,9 +10,10 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useAuth } from './hooks/useAuth';
 import { SplashScreen } from './components/ui/SplashScreen';
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { useLoading } from './contexts/LoadingContext';
 import { AppLayout } from './components/layout/AppLayout';
+import { recordNavigation } from './utils/listReturn';
 import {
   ALMOXARIFADO_ROUTE_PERMISSIONS,
   ALMOXARIFADO_ORDER_ROUTE_PERMISSIONS,
@@ -169,6 +170,11 @@ function RouteLoadingFallback() {
 
 function AnimatedRoutes() {
   const location = useLocation();
+
+  useEffect(() => {
+    recordNavigation(location.pathname);
+  }, [location.pathname]);
+
   const { profile, hasPermission, hasExactPermission, userParticipacao } = useAuth();
   const canAccessMinhaEquipe = canAccessMinhaEquipeArea({
     hasPermission,

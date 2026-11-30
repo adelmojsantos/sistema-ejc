@@ -21,6 +21,7 @@ export function GerenciarListaEsperaPage() {
     const [efetivados, setEfetivados] = useState<ListaEsperaEntry[]>([]);
     const [reprovados, setReprovados] = useState<ListaEsperaEntry[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [viewMode, setViewMode] = useState<ListaEsperaViewMode>('todos');
 
     // Batch Selection Data
@@ -49,14 +50,15 @@ export function GerenciarListaEsperaPage() {
         loadData();
     }, [selectedEncontroId]);
 
-    const loadData = async () => {
+    // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+    const loadData = async ({ silent = false }: { silent?: boolean } = {}) => {
         if (!selectedEncontroId) {
             setEntries([]);
             setEfetivados([]);
             setReprovados([]);
             return;
         }
-        setIsLoading(true);
+        (silent ? setIsRefreshing : setIsLoading)(true);
         try {
             // Queries paralelas: elimina espera sequencial
             const [pendentes, efetivadosData, reprovadosData] = await Promise.all([
@@ -71,7 +73,7 @@ export function GerenciarListaEsperaPage() {
             console.error('Erro ao carregar lista de espera:', error);
             toast.error('Erro ao carregar dados');
         } finally {
-            setIsLoading(false);
+            (silent ? setIsRefreshing : setIsLoading)(false);
         }
     };
 
@@ -141,7 +143,7 @@ export function GerenciarListaEsperaPage() {
         try {
             await listaEsperaService.recusarListaEspera(id);
             toast.success('Inscrição reprovada com sucesso.');
-            await loadData();
+            await loadData({ silent: true });
             setSelectedIds(prev => {
                 const next = new Set(prev);
                 next.delete(id);
@@ -160,7 +162,7 @@ export function GerenciarListaEsperaPage() {
         try {
             await listaEsperaService.restaurarListaEspera(id);
             toast.success('Inscrição restaurada para pendente.');
-            await loadData();
+            await loadData({ silent: true });
         } catch (err: unknown) {
             toast.error(userFacingError(err, 'Não foi possível restaurar a inscrição. Tente novamente.'));
         } finally {
@@ -175,7 +177,7 @@ export function GerenciarListaEsperaPage() {
             await listaEsperaService.atualizar(selectedEntry.id, editForm);
             toast.success('Dados atualizados com sucesso!');
             setIsEditing(false);
-            await loadData();
+            await loadData({ silent: true });
             // Atualiza o card selecionado com os novos dados
             const updated = { ...selectedEntry, ...editForm };
             setSelectedEntry(updated as ListaEsperaEntry);
@@ -218,7 +220,7 @@ export function GerenciarListaEsperaPage() {
             setDuplicateEntry(null);
             setDuplicateCandidates([]);
 
-            await loadData();
+            await loadData({ silent: true });
 
             const newSet = new Set(selectedIds);
             newSet.delete(entry.id);
@@ -251,7 +253,7 @@ export function GerenciarListaEsperaPage() {
             setDuplicateEntry(null);
             setDuplicateCandidates([]);
 
-            await loadData();
+            await loadData({ silent: true });
         } catch (err: unknown) {
             toast.error(userFacingError(err, 'Não foi possível concluir a inscrição. Tente novamente.'));
             // Force close modal on error as requested
@@ -274,7 +276,7 @@ export function GerenciarListaEsperaPage() {
             setDuplicateEntry(null);
             setDuplicateCandidates([]);
 
-            await loadData();
+            await loadData({ silent: true });
         } catch (err: unknown) {
             toast.error(userFacingError(err, 'Não foi possível remover o vínculo. Tente novamente.'));
             // Force close modal on error as requested
@@ -305,7 +307,7 @@ export function GerenciarListaEsperaPage() {
             }
 
             setSelectedIds(new Set());
-            await loadData();
+            await loadData({ silent: true });
         } catch (error) {
             console.error('Erro ao aprovar em lote:', error);
             toast.error('Erro inesperado na aprovação em lote', { id: idLoadingToast });
@@ -521,7 +523,7 @@ export function GerenciarListaEsperaPage() {
                             <p style={{ opacity: 0.5 }}>Nenhuma inscrição encontrada para o termo buscado.</p>
                         </div>
                     ) : (
-                        <div className="lista-espera-grid">
+                        <div className="lista-espera-grid" data-refreshing={isRefreshing}>
                             {filteredEntries.map((entry) => {
                                 const canSelectEntry = viewMode === 'pendente';
                                 const isSelected = canSelectEntry && selectedIds.has(entry.id);

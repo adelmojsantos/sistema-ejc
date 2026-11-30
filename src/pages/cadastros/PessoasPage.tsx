@@ -12,6 +12,7 @@ import { pessoaService } from '../../services/pessoaService';
 import { useDebounce } from '../../hooks/useDebounce.ts';
 import { useEncontros } from '../../contexts/EncontroContext';
 import { useAuth } from '../../hooks/useAuth';
+import { useListPosition } from '../../hooks/useListPosition';
 import type { Pessoa, PessoaFormData } from '../../types/pessoa';
 import type { ExclusaoPessoaImpacto, PessoaSearchField } from '../../services/pessoaService';
 
@@ -43,7 +44,7 @@ export function PessoasPage() {
     const [isLoadingDeleteImpact, setIsLoadingDeleteImpact] = useState(false);
     const [historyTarget, setHistoryTarget] = useState<Pessoa | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const scrollPositionRef = useRef(0);
+    const { rememberPosition, getItemProps } = useListPosition(mode === 'list' && !isFetching);
     const latestRequestRef = useRef(0);
 
     // Pagination States
@@ -101,21 +102,19 @@ export function PessoasPage() {
     // useEffect(() => { ... }, [search, pessoas]);
 
     const openCreate = () => {
-        scrollPositionRef.current = window.scrollY;
+        rememberPosition();
         setSelected(null);
         setFormError(null);
         setMode('create');
-        window.scrollTo(0, 0);
     };
     const openEdit = async (p: Pessoa) => {
-        scrollPositionRef.current = window.scrollY;
+        rememberPosition(p.id);
         setFormError(null);
         setIsFetching(true);
         try {
             const current = await pessoaService.buscarPorId(p.id);
             setSelected(current);
             setMode('edit');
-            window.scrollTo(0, 0);
         } catch (error) {
             console.error('Erro ao carregar cadastro completo da pessoa:', error);
             toast.error('Não foi possível carregar os dados atuais para edição.');
@@ -126,19 +125,7 @@ export function PessoasPage() {
     const backToList = () => {
         setMode('list');
         setSelected(null);
-        // Scroll restoration happens in a useEffect
     };
-
-    useEffect(() => {
-        if (mode === 'list' && scrollPositionRef.current > 0) {
-            // Give a small timeout for the DOM to render
-            const timer = setTimeout(() => {
-                window.scrollTo({ top: scrollPositionRef.current, behavior: 'instant' });
-                scrollPositionRef.current = 0;
-            }, 100);
-            return () => clearTimeout(timer);
-        }
-    }, [mode]);
 
     const handleBack = () => {
         if (mode !== 'list') {
@@ -396,6 +383,7 @@ export function PessoasPage() {
                                     <PessoaCard
                                         key={p.id}
                                         pessoa={p}
+                                        itemProps={getItemProps(p.id)}
                                         onEdit={openEdit}
                                         onDelete={canDeletePeople ? openDelete : undefined}
                                         onHistory={setHistoryTarget}

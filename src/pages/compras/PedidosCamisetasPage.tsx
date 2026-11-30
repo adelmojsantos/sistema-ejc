@@ -45,6 +45,7 @@ export function PedidosCamisetasPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
 
 
@@ -60,9 +61,10 @@ export function PedidosCamisetasPage() {
     };
   }, [isAddingOrder]);
 
-  const loadData = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setLoading(true);
+    (silent ? setIsRefreshing : setLoading)(true);
     try {
       const [pedData, eqData, relEqData, modsData, tamsData, intDetailsData] = await Promise.all([
         comprasService.listarPedidosDetalhados(selectedEncontroId),
@@ -82,7 +84,7 @@ export function PedidosCamisetasPage() {
     } catch {
       toast.error('Erro ao carregar dados de camisetas.');
     } finally {
-      setLoading(false);
+      (silent ? setIsRefreshing : setLoading)(false);
     }
   }, [selectedEncontroId]);
 
@@ -377,7 +379,7 @@ export function PedidosCamisetasPage() {
       toast.success('Pedido adicionado com sucesso!');
       setIsAddingOrder(false);
       setNewOrderForm({ equipe_id: '', participacao_id: '', modelo_id: '', tamanho: '', quantidade: 1 });
-      loadData();
+      loadData({ silent: true });
     } catch {
       toast.error('Erro ao adicionar pedido.');
     } finally {
@@ -392,7 +394,7 @@ export function PedidosCamisetasPage() {
       await camisetaService.excluirPedido(deleteTarget);
       toast.success('Pedido removido.');
       setDeleteTarget(null);
-      loadData();
+      loadData({ silent: true });
     } catch {
       toast.error('Erro ao remover pedido.');
     } finally {
@@ -644,7 +646,7 @@ export function PedidosCamisetasPage() {
               Nenhum pedido encontrado.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div data-refreshing={isRefreshing} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {groupedPedidos.map(group => (
                 <div key={group.participacao_id} className="card" style={{ padding: '1.25rem' }}>
                   {/* Cabeçalho da Pessoa com Total Geral */}

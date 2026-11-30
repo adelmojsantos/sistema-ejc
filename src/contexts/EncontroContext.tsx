@@ -11,6 +11,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { encontroService } from '../services/encontroService';
 import type { Encontro } from '../types/encontro';
 import { useAuth } from '../hooks/useAuth';
+import { clearAllListReturns } from '../utils/listReturn';
 
 interface EncontroContextType {
   encontros: Encontro[];
@@ -98,6 +99,7 @@ export function EncontroProvider({ children }: { children: React.ReactNode }) {
   const selecionarEncontro = useCallback((encontroId: string) => {
     if (selecaoBloqueada) return;
     if (!encontros.some((encontro) => encontro.id === encontroId)) return;
+    clearAllListReturns();
     setEncontroSelecionadoId(encontroId);
     if (session?.user?.id) {
       persistSelectedEncounter(session.user.id, encontroId);

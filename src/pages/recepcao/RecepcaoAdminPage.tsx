@@ -101,6 +101,7 @@ export function RecepcaoAdminPage() {
   const { encontroSelecionadoId: selectedEncontroId } = useEncontros();
   const [registros, setRegistros] = useState<RecepcaoDados[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 400);
   const [selectedVinculoFilter, setSelectedVinculoFilter] = useState<VinculoFilterValue>(FILTER_ALL);
@@ -124,9 +125,10 @@ export function RecepcaoAdminPage() {
     setSelectedVinculoFilter(FILTER_ALL);
   }, [selectedEncontroId]);
 
-  const loadRegistros = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadRegistros = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       const data = await recepcaoService.listarTodosPorEncontro(selectedEncontroId);
       setRegistros(data);
@@ -134,7 +136,7 @@ export function RecepcaoAdminPage() {
       console.error(err);
       toast.error('Erro ao carregar dados de recepção.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   }, [selectedEncontroId]);
 
@@ -158,7 +160,7 @@ export function RecepcaoAdminPage() {
     try {
       await recepcaoService.excluir(registroToDelete.id);
       toast.success('Registro excluído com sucesso.');
-      loadRegistros();
+      loadRegistros({ silent: true });
     } catch {
       toast.error('Erro ao excluir registro.');
     } finally {
@@ -378,7 +380,7 @@ export function RecepcaoAdminPage() {
           <p style={{ opacity: 0.4 }}>Tente ajustar seus filtros ou mude o encontro atual.</p>
         </div>
       ) : (
-        <div style={{
+        <div data-refreshing={isRefreshing} style={{
           display: 'grid',
           gridTemplateColumns: '1fr',
           gap: '1rem'
@@ -546,7 +548,7 @@ export function RecepcaoAdminPage() {
           participacaoId={selectedParticipacaoId || ''}
           onSave={() => {
             setIsModalOpen(false);
-            loadRegistros();
+            loadRegistros({ silent: true });
           }}
           allowParticipantSelection={isAddingNew}
           encontroId={selectedEncontroId}

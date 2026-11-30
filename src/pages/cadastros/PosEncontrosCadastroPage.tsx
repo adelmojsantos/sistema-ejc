@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Edit3, Paperclip, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { posEncontroService } from '../../services/posEncontroService';
 import type { PosEncontro } from '../../types/posEncontro';
 import { useEncontros } from '../../contexts/EncontroContext';
+
+const LIST_PATH = '/cadastros/pos-encontros';
 
 const htmlToText = (html?: string | null) => {
   if (!html) return '';
@@ -24,9 +28,12 @@ const htmlToText = (html?: string | null) => {
 export function PosEncontrosCadastroPage() {
   const navigate = useNavigate();
   const { encontros, encontroAtivo } = useEncontros();
-  const [selectedEncontroId, setSelectedEncontroId] = useState('');
+  const { restoredState, restoredPosition, rememberReturn } = useListReturn<{ encontroId: string }>(LIST_PATH);
+  const [selectedEncontroId, setSelectedEncontroId] = useState(restoredState?.encontroId ?? '');
   const [items, setItems] = useState<PosEncontro[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { getItemProps } = useListPosition(!isLoading && items.length > 0, restoredPosition);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -40,10 +47,11 @@ export function PosEncontrosCadastroPage() {
     [encontros, selectedEncontroId]
   );
 
-  const loadItems = async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadItems = async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
 
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       const data = await posEncontroService.listarPorEncontro(selectedEncontroId);
       setItems(data);
@@ -51,7 +59,7 @@ export function PosEncontrosCadastroPage() {
       console.error('Erro ao carregar pós-encontros:', error);
       toast.error('Não foi possível carregar os pós-encontros.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   };
 
@@ -60,6 +68,12 @@ export function PosEncontrosCadastroPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedEncontroId]);
 
+  const openForm = (itemId: string | null) => {
+    const path = `${LIST_PATH}/${itemId ?? 'novo'}`;
+    rememberReturn(path, itemId, { encontroId: selectedEncontroId });
+    navigate(path, itemId ? undefined : { state: { encontroId: selectedEncontroId } });
+  };
+
   const handleDelete = async (item: PosEncontro) => {
     if (!window.confirm(`Excluir "${item.tema ?? item.titulo}"? As realizações e presenças vinculadas também serão removidas.`)) return;
 
@@ -67,7 +81,7 @@ export function PosEncontrosCadastroPage() {
     try {
       await posEncontroService.excluir(item.id);
       toast.success('Pós-encontro excluído.');
-      await loadItems();
+      await loadItems({ silent: true });
     } catch (error) {
       console.error('Erro ao excluir pós-encontro:', error);
       toast.error('Não foi possível excluir o pós-encontro.');
@@ -106,7 +120,7 @@ export function PosEncontrosCadastroPage() {
         <button
           className="btn-primary pos-cadastro-new-btn"
           type="button"
-          onClick={() => navigate('/cadastros/pos-encontros/novo', { state: { encontroId: selectedEncontroId } })}
+          onClick={() => openForm(null)}
         >
           <Plus size={18} />
           Novo Pós-Encontro
@@ -130,9 +144,9 @@ export function PosEncontrosCadastroPage() {
             <p>Nenhum pós-encontro cadastrado para este encontro.</p>
           </div>
         ) : (
-          <div className="pessoa-grid pos-cadastro-list">
+          <div className="pessoa-grid pos-cadastro-list" data-refreshing={isRefreshing}>
             {items.map((item) => (
-              <article key={item.id} className={`pessoa-row pos-cadastro-row ${item.ativo ? 'is-active' : 'is-inactive'}`}>
+              <article key={item.id} {...getItemProps(item.id)} className={`pessoa-row pos-cadastro-row ${item.ativo ? 'is-active' : 'is-inactive'}`}>
                 <div className="pessoa-row-main pos-cadastro-row-main">
                   <span className="pessoa-avatar small pos-cadastro-row-avatar">
                     {item.ordem}
@@ -165,7 +179,7 @@ export function PosEncontrosCadastroPage() {
                 </div>
 
                 <div className="pessoa-row-actions">
-                  <button className="icon-btn" type="button" onClick={() => navigate(`/cadastros/pos-encontros/${item.id}`)} title="Editar">
+                  <button className="icon-btn" type="button" onClick={() => openForm(item.id)} title="Editar">
                     <Edit3 size={16} />
                     <span className="pos-cadastro-action-label">Editar</span>
                   </button>

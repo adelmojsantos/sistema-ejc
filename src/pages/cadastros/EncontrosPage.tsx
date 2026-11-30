@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Search, Calendar as CalIcon, Plus, X } from 'lucide-react';
@@ -7,22 +7,27 @@ import { EncontroRow } from '../../components/encontro/EncontroRow';
 import { EncontroForm } from '../../components/encontro/EncontroForm';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { encontroService } from '../../services/encontroService';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { normalizeString } from '../../utils/stringUtils';
 import type { Encontro, EncontroFormData } from '../../types/encontro';
 import { userFacingError } from '../../utils/userFacingError';
 
 type Mode = 'list' | 'create' | 'edit';
 
+const LIST_PATH = '/cadastros/encontros';
+
 export function EncontrosPage() {
     const navigate = useNavigate();
     const { id: encontroId } = useParams<{ id: string }>();
     const [encontros, setEncontros] = useState<Encontro[]>([]);
-    const [filtered, setFiltered] = useState<Encontro[]>([]);
-    const [search, setSearch] = useState('');
+    const { restoredState, restoredPosition, rememberReturn } = useListReturn<{ search: string }>(encontroId ? null : LIST_PATH);
+    const [search, setSearch] = useState(restoredState?.search ?? '');
     const [mode, setMode] = useState<Mode>('list');
     const [selected, setSelected] = useState<Encontro | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isFetching, setIsFetching] = useState(true);
+    const { rememberPosition, getItemProps } = useListPosition(mode === 'list' && !isFetching, restoredPosition);
     const [fetchError, setFetchError] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Encontro | null>(null);
@@ -33,7 +38,6 @@ export function EncontrosPage() {
         try {
             const data = await encontroService.listar();
             setEncontros(data);
-            setFiltered(data);
 
             if (encontroId) {
                 const encontro = data.find((item) => item.id === encontroId);
@@ -60,24 +64,29 @@ export function EncontrosPage() {
 
     useEffect(() => { load(); }, [load]);
 
-    useEffect(() => {
+    const filtered = useMemo(() => {
         const q = normalizeString(search);
-        setFiltered(
-            !q ? encontros : encontros.filter(
-                (p) =>
-                    normalizeString(p.nome).includes(q) ||
-                    normalizeString(p.tema || '').includes(q) ||
-                    normalizeString(p.local || '').includes(q)
-            )
+        return !q ? encontros : encontros.filter(
+            (p) =>
+                normalizeString(p.nome).includes(q) ||
+                normalizeString(p.tema || '').includes(q) ||
+                normalizeString(p.local || '').includes(q)
         );
     }, [search, encontros]);
 
-    const openCreate = () => { setSelected(null); setFormError(null); setMode('create'); };
+    const openCreate = () => { rememberPosition(); setSelected(null); setFormError(null); setMode('create'); };
     const openEdit = (p: Encontro) => {
+        const path = `${LIST_PATH}/${p.id}/editar`;
+        rememberReturn(path, p.id, { search });
         setSelected(p);
         setFormError(null);
         setMode('edit');
-        navigate(`/cadastros/encontros/${p.id}/editar`);
+        navigate(path);
+    };
+    const openQuadrante = (p: Encontro) => {
+        const path = `${LIST_PATH}/${p.id}/quadrante`;
+        rememberReturn(path, p.id, { search });
+        navigate(path);
     };
     const backToList = () => {
         setMode('list');
@@ -206,6 +215,8 @@ export function EncontrosPage() {
                                 <EncontroRow
                                     key={e.id}
                                     encontro={e}
+                                    itemProps={getItemProps(e.id)}
+                                    onQuadrante={openQuadrante}
                                     onEdit={openEdit}
                                     onDelete={setDeleteTarget}
                                 />

@@ -20,6 +20,8 @@ import {
     RotateCcw
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { supabase } from '../../lib/supabase';
 import { visitacaoService } from '../../services/visitacaoService';
 import { inscricaoService } from '../../services/inscricaoService';
@@ -41,6 +43,15 @@ type VisitaListItem = VisitaParticipacaoEnriched & {
     is_history?: boolean;
     motivo_cancelamento?: string | null;
 };
+
+type VisitaFilterStatus = 'todos' | 'pendentes' | 'visitados' | 'ausentes' | 'cancelados';
+
+interface ListFilters {
+    status: VisitaFilterStatus;
+    veiculo: boolean;
+}
+
+const LIST_PATH = '/visitacao/meus-participantes';
 
 type VehicleData = {
     veiculo_tipo: 'moto' | 'carro';
@@ -73,16 +84,18 @@ export function VisitacaoMeusParticipantesPage() {
     const isCoordinator = hasPermission('modulo_visitacao_coordenar');
     const { encontroSelecionadoId, encontroSelecionado } = useEncontros();
 
+    const { restoredState, restoredPosition, rememberReturn } = useListReturn<ListFilters>(LIST_PATH);
     const [participantes, setParticipantes] = useState<VisitaListItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const { getItemProps } = useListPosition(!loading && participantes.length > 0, restoredPosition);
     const [grupos, setGrupos] = useState<VisitaGrupo[]>([]);
     const [selectedGrupoId, setSelectedGrupoId] = useState('');
     const [viewMode, setViewMode] = useState<'list' | 'map'>(() => {
         return (sessionStorage.getItem('visita_view_mode') as 'list' | 'map') || 'list';
     });
     const [grupoNome, setGrupoNome] = useState('');
-    const [filterStatus, setFilterStatus] = useState<'todos' | 'pendentes' | 'visitados' | 'ausentes' | 'cancelados'>('todos');
-    const [filterVeiculo, setFilterVeiculo] = useState(false);
+    const [filterStatus, setFilterStatus] = useState<VisitaFilterStatus>(restoredState?.status ?? 'todos');
+    const [filterVeiculo, setFilterVeiculo] = useState(restoredState?.veiculo ?? false);
     const [previewPhoto, setPreviewPhoto] = useState<{ url: string; nome: string } | null>(null);
     const [contextParticipantId, setContextParticipantId] = useState<string | null>(null);
     const [cancelamentoParaRestaurar, setCancelamentoParaRestaurar] = useState<VisitaListItem | null>(null);
@@ -275,6 +288,12 @@ export function VisitacaoMeusParticipantesPage() {
             cancelled = true;
         };
     }, [encontroSelecionadoId, profile?.pessoa_id, isCoordinator, selectedGrupoId, grupos, reloadKey]);
+
+    const openVisita = (visitaId: string) => {
+        const path = `/visitacao/manutencao/${visitaId}`;
+        rememberReturn(path, visitaId, { status: filterStatus, veiculo: filterVeiculo });
+        navigate(path);
+    };
 
     const handleRestoreParticipation = async () => {
         if (!cancelamentoParaRestaurar) return;
@@ -530,7 +549,7 @@ export function VisitacaoMeusParticipantesPage() {
                     {viewMode === 'map' ? (
                         <MyParticipantsMap
                             participantes={participantesFiltrados}
-                            onSelect={(id) => navigate(`/visitacao/manutencao/${id}`)}
+                            onSelect={openVisita}
                         />
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -547,7 +566,7 @@ export function VisitacaoMeusParticipantesPage() {
                                     const veiculo = getVehicleData(p.participacoes?.recepcao_dados);
                                     const mapsUrl = pessoa ? buildGoogleMapsStopUrl({ ...pessoa, id: p.id }) : null;
                                     return (
-                                        <div key={p.id} className="card card-hover" style={{ padding: '1.25rem', position: 'relative', overflow: 'hidden', maxWidth: '100%' }}>
+                                        <div key={p.id} {...getItemProps(p.id)} className="card card-hover" style={{ padding: '1.25rem', position: 'relative', overflow: 'hidden', maxWidth: '100%' }}>
                                             {/* Indicador de status lateral (borda) */}
                                             <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: status.color }} />
 
@@ -796,7 +815,7 @@ export function VisitacaoMeusParticipantesPage() {
                                                             <Users size={16} /> <span>Resumo da pessoa</span>
                                                         </button>
                                                         <button
-                                                            onClick={() => navigate(`/visitacao/manutencao/${p.id}`)}
+                                                            onClick={() => openVisita(p.id)}
                                                             className="btn-primary visita-detail-btn"
                                                             style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.85rem', borderRadius: '8px' }}
                                                         >

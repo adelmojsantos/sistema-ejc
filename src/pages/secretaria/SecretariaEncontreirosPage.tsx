@@ -45,6 +45,7 @@ export function SecretariaEncontreirosPage() {
 
   const [participantes, setParticipantes] = useState<InscricaoEnriched[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 400);
   const [filterTeamId, setFilterTeamId] = useState<string>('all');
@@ -58,9 +59,10 @@ export function SecretariaEncontreirosPage() {
   const [isLoadingPessoaEdit, setIsLoadingPessoaEdit] = useState(false);
   const [isSavingPessoaEdit, setIsSavingPessoaEdit] = useState(false);
 
-  const loadParticipantes = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadParticipantes = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       // Filtro server-side: busca apenas encontreiros (participante=false)
       const data = await inscricaoService.listarEncontreirosPorEncontro(selectedEncontroId);
@@ -68,7 +70,7 @@ export function SecretariaEncontreirosPage() {
     } catch {
       toast.error('Erro ao carregar encontreiros.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   }, [selectedEncontroId]);
 
@@ -84,7 +86,7 @@ export function SecretariaEncontreirosPage() {
       toast.success(`${participantToUnlink.pessoas?.nome_completo} teve a participação cancelada.`);
       setParticipantToUnlink(null);
       setMotivoCancelamento('');
-      await loadParticipantes();
+      await loadParticipantes({ silent: true });
     } catch (error) {
       toast.error(userFacingError(error, 'Não foi possível cancelar a participação. Tente novamente.'));
     } finally {
@@ -371,7 +373,7 @@ export function SecretariaEncontreirosPage() {
               Mostrando <strong>{filteredParticipantes.length}</strong> de <strong>{participantes.length}</strong> {participantes.length === 1 ? 'encontreiro encontrado' : 'encontreiros encontrados'}
             </p>
 
-            <div className="pessoa-grid secretaria-encontreiros-grid">
+            <div className="pessoa-grid secretaria-encontreiros-grid" data-refreshing={isRefreshing}>
               {filteredParticipantes.map((p) => (
                 <div key={p.id} className="pessoa-row secretaria-encontreiro-row">
                   <div className="pessoa-row-main">

@@ -165,6 +165,7 @@ export function SecretariaParticipantesPage() {
   const [participantes, setParticipantes] = useState<InscricaoEnriched[]>([]);
   const [desistentes, setDesistentes] = useState<ParticipacaoCancelada[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingDesistentes, setIsLoadingDesistentes] = useState(false);
   const [isUpdatingGeo, setIsUpdatingGeo] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -214,9 +215,10 @@ export function SecretariaParticipantesPage() {
     }
   }, [searchParams]);
 
-  const loadParticipantes = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadParticipantes = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       // Filtro server-side: busca apenas participantes (participante=true)
       const data = await inscricaoService.listarParticipantesPorEncontro(selectedEncontroId);
@@ -224,13 +226,13 @@ export function SecretariaParticipantesPage() {
     } catch {
       toast.error('Erro ao carregar encontristas.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   }, [selectedEncontroId]);
 
-  const loadDesistentes = useCallback(async () => {
+  const loadDesistentes = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setIsLoadingDesistentes(true);
+    if (!silent) setIsLoadingDesistentes(true);
     try {
       const data = await inscricaoService.listarHistoricoDesistenciasPorEncontro(selectedEncontroId);
       setDesistentes(data);
@@ -238,7 +240,7 @@ export function SecretariaParticipantesPage() {
       console.error('Erro ao carregar desistentes:', error);
       toast.error('Erro ao carregar o histórico de cancelamentos.');
     } finally {
-      setIsLoadingDesistentes(false);
+      if (!silent) setIsLoadingDesistentes(false);
     }
   }, [selectedEncontroId]);
 
@@ -393,7 +395,7 @@ export function SecretariaParticipantesPage() {
         }
       }
 
-      await loadParticipantes();
+      await loadParticipantes({ silent: true });
       toast.success(`Referências regionais atualizadas: ${successCount} encontrada(s), ${errorCount} não encontrada(s), ${skippedCount} endereço(s) incompleto(s).`);
     } catch (error) {
       console.error('Erro no bulk geocode:', error);
@@ -411,7 +413,7 @@ export function SecretariaParticipantesPage() {
       toast.success(`${participantToUnlink.pessoas?.nome_completo} teve a participação cancelada.`);
       setParticipantToUnlink(null);
       setMotivoCancelamento('');
-      await Promise.all([loadParticipantes(), loadDesistentes()]);
+      await Promise.all([loadParticipantes({ silent: true }), loadDesistentes({ silent: true })]);
     } catch (error) {
       toast.error(userFacingError(error, 'Não foi possível cancelar a participação. Tente novamente.'));
     } finally {
@@ -490,7 +492,7 @@ export function SecretariaParticipantesPage() {
       const result = await inscricaoService.restaurarParticipacaoCancelada(desistenciaToRestore.id);
       setDesistentes((prev) => prev.filter((item) => item.id !== desistenciaToRestore.id));
       setDesistenciaToRestore(null);
-      await Promise.all([loadParticipantes(), loadDesistentes()]);
+      await Promise.all([loadParticipantes({ silent: true }), loadDesistentes({ silent: true })]);
       handleTabChange('participantes');
       toast.success(result.already_reverted
         ? `${restoredName} já estava com o cancelamento revertido.`
@@ -1125,7 +1127,7 @@ export function SecretariaParticipantesPage() {
             <>
               {participantSummary}
 
-              <div className="pessoa-grid secretaria-pessoa-grid">
+              <div className="pessoa-grid secretaria-pessoa-grid" data-refreshing={isRefreshing}>
                 {filteredParticipantes.map((p) => {
                   const hasGeo = Boolean(p.pessoas && getPlanningCoordinate(p.pessoas));
                   const endereco = p.pessoas?.endereco

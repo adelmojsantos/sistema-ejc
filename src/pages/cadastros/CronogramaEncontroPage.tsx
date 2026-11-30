@@ -59,6 +59,7 @@ export function CronogramaEncontroPage() {
   const [selectedDate, setSelectedDate] = useState('');
   const [items, setItems] = useState<EncontroCronogramaItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<EncontroCronogramaItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -85,8 +86,9 @@ export function CronogramaEncontroPage() {
     }
   }, [availableDates, selectedDate]);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       const itemsData = selectedEncontroId
         ? await cronogramaService.listarPorEncontro(selectedEncontroId)
@@ -96,7 +98,7 @@ export function CronogramaEncontroPage() {
       console.error('Erro ao carregar cronograma:', error);
       toast.error('Não foi possível carregar o cronograma.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   }, [selectedEncontroId]);
 
@@ -174,7 +176,7 @@ export function CronogramaEncontroPage() {
       }
       toast.success(editingItem ? 'Atividade atualizada.' : 'Atividade adicionada ao cronograma.');
       setItemFormOpen(false);
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar item do cronograma:', error);
       toast.error('Não foi possível salvar a atividade.');
@@ -190,7 +192,7 @@ export function CronogramaEncontroPage() {
       await cronogramaService.excluirItem(deleteTarget.id);
       toast.success('Atividade removida do cronograma.');
       setDeleteTarget(null);
-      await loadData();
+      await loadData({ silent: true });
     } catch (error) {
       console.error('Erro ao excluir registro:', error);
       toast.error('Não foi possível remover a atividade.');
@@ -298,7 +300,7 @@ export function CronogramaEncontroPage() {
         </button>
       </div>
 
-      <section className="cronograma-list">
+      <section className="cronograma-list" data-refreshing={isRefreshing}>
         {itemFormOpen && !editingItem && renderItemForm()}
         {isLoading ? (
           <div className="cronograma-empty card"><Loader className="animate-spin" size={28} /> Carregando cronograma...</div>
