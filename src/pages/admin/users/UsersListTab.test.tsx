@@ -86,4 +86,27 @@ describe('UsersListTab', () => {
         await user.click(screen.getByRole('tab', { name: /Sem acesso neste encontro\s*6/ }));
         await waitFor(() => expect(listUsersMock).toHaveBeenLastCalledWith(expect.objectContaining({ accessScope: 'without', grupoId: 'all' })));
     });
+
+    it('troca de visão pelo seletor usado em telas pequenas', async () => {
+        const user = userEvent.setup();
+        renderTab();
+        await screen.findByText('Maria');
+
+        const selector = screen.getByRole('combobox', { name: 'Situação dos usuários' });
+        expect(selector).toHaveDisplayValue('Com acesso neste encontro (4)');
+
+        await user.selectOptions(selector, 'Aguardando 1º acesso (2)');
+        await waitFor(() => expect(listUsersMock).toHaveBeenLastCalledWith(expect.objectContaining({ accessScope: 'with', tempPassword: 'sim' })));
+        expect(screen.getByRole('tab', { name: /Aguardando 1º acesso/ })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('indica no botão de opções quantos filtros recolhidos estão ativos', async () => {
+        const user = userEvent.setup();
+        renderTab();
+        await screen.findByText('Maria');
+        expect(screen.queryByLabelText('1 filtro(s) ativo(s)')).not.toBeInTheDocument();
+
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrar por perfil' }), 'Secretaria');
+        expect(screen.getByLabelText('1 filtro(s) ativo(s)')).toBeInTheDocument();
+    });
 });

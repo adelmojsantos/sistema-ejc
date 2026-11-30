@@ -106,7 +106,7 @@ export function IndividualAccessTab({ contextId, contextLabel, grupos, groupModu
                     <h2 className="users-admin-section-title">Acesso individual</h2>
                     <p className="text-muted users-admin-section-text">
                         Cria a conta de uma pessoa e concede perfis em {contextLabel}. A pessoa recebe um convite por e-mail
-                        para definir a senha. Se ela já tiver conta, ajuste os perfis em “Gerenciar acesso”.
+                        para definir a senha. Se ela já tiver conta, ajuste os perfis na aba “Usuários”.
                     </p>
                 </div>
 

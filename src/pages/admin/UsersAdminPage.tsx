@@ -18,11 +18,11 @@ type UsersTab = 'usuarios' | 'liberar' | 'equipe' | 'individual';
 
 const PERMANENT_OPTION = 'permanente';
 
-const TABS: { id: UsersTab; label: string; icon: typeof Users2; requiresEncounter: boolean }[] = [
-    { id: 'usuarios', label: 'Usuários', icon: Users2, requiresEncounter: false },
-    { id: 'liberar', label: 'Liberar acessos das equipes', icon: Wand2, requiresEncounter: true },
-    { id: 'equipe', label: 'Por equipe (perfis personalizados)', icon: UsersRound, requiresEncounter: true },
-    { id: 'individual', label: 'Acesso individual', icon: UserPlus, requiresEncounter: false },
+const TABS: { id: UsersTab; label: string; shortLabel: string; icon: typeof Users2; requiresEncounter: boolean }[] = [
+    { id: 'usuarios', label: 'Usuários', shortLabel: 'Usuários', icon: Users2, requiresEncounter: false },
+    { id: 'liberar', label: 'Liberar acessos das equipes', shortLabel: 'Liberar equipes', icon: Wand2, requiresEncounter: true },
+    { id: 'equipe', label: 'Por equipe (perfis personalizados)', shortLabel: 'Por equipe', icon: UsersRound, requiresEncounter: true },
+    { id: 'individual', label: 'Acesso individual', shortLabel: 'Acesso individual', icon: UserPlus, requiresEncounter: false },
 ];
 
 function isUsersTab(value: string | null): value is UsersTab {
@@ -177,7 +177,9 @@ export function UsersAdminPage() {
                             className={`tab-btn-modern${activeTab === tab.id ? ' active' : ''}`}
                             onClick={() => changeTab(tab.id)}
                         >
-                            <Icon size={16} aria-hidden="true" /> {tab.label}
+                            <Icon size={16} aria-hidden="true" />
+                            <span className="users-admin-tabs__label">{tab.label}</span>
+                            <span className="users-admin-tabs__short-label">{tab.shortLabel}</span>
                         </button>
                     );
                 })}

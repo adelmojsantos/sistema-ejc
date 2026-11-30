@@ -191,7 +191,7 @@ export function TeamAccessReleasePanel({ encontroId, encontroLabel }: TeamAccess
             <div className="form-group">
               <label className="form-label" htmlFor="team-access-filter-papel">Função</label>
               <select id="team-access-filter-papel" className="form-input" value={filters.papel} onChange={event => updateFilter('papel', event.target.value as CandidateFilters['papel'])}>
-                <option value="all">Coordenação e integrantes</option>
+                <option value="all">Todas</option>
                 <option value="coordenador">Coordenação</option>
                 <option value="integrante">Integrantes</option>
               </select>

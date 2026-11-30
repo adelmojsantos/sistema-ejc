@@ -119,6 +119,8 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
     const pageEnd = Math.min((page + 1) * pageSize, total);
     const extraFilterCount = [searchTerm.trim() !== '', effectiveGrupoId !== 'all', onlyParticipants].filter(Boolean).length;
 
+    const hiddenFilterCount = [effectiveGrupoId !== 'all', onlyParticipants].filter(Boolean).length;
+
     const clearExtraFilters = () => changeFilter(() => {
         setSearchTerm('');
         setGrupoId('all');
@@ -212,6 +214,22 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                 ))}
             </div>
 
+            <select
+                className="form-input users-view-select"
+                aria-label="Situação dos usuários"
+                value={view}
+                onChange={event => {
+                    const selected = views.find(option => option.id === event.target.value);
+                    if (selected) changeFilter(() => setView(selected.id));
+                }}
+            >
+                {views.map(option => (
+                    <option key={option.id} value={option.id}>
+                        {option.label}{option.count !== null ? ` (${option.count})` : ''}
+                    </option>
+                ))}
+            </select>
+
             {view === 'primeiro_acesso' && summary.totalTemporaryPassword > 0 && (
                 <div className="users-admin-callout">
                     <div>
@@ -227,7 +245,7 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                 </div>
             )}
 
-            <div className="users-toolbar">
+            <div className={`users-toolbar${showMoreFilters ? ' users-toolbar--expanded' : ''}`}>
                 <div className="form-input-wrapper users-toolbar__search">
                     <div className="form-input-icon"><Search size={16} /></div>
                     <input
@@ -260,7 +278,11 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                     aria-expanded={showMoreFilters}
                     onClick={() => setShowMoreFilters(current => !current)}
                 >
-                    <SlidersHorizontal size={15} /> Mais opções
+                    <SlidersHorizontal size={15} aria-hidden="true" />
+                    <span className="users-toolbar__more-label">Mais opções</span>
+                    {hiddenFilterCount > 0 && (
+                        <span className="users-toolbar__more-count" role="img" aria-label={`${hiddenFilterCount} filtro(s) ativo(s)`}>{hiddenFilterCount}</span>
+                    )}
                 </button>
             </div>
 
@@ -302,7 +324,7 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                         </button>
                     )}
                 </span>
-                <button type="button" className="icon-btn" onClick={loadUsers} disabled={loading} aria-label="Atualizar lista" title="Atualizar lista">
+                <button type="button" className="icon-btn users-result-bar__refresh" onClick={loadUsers} disabled={loading} aria-label="Atualizar lista" title="Atualizar lista">
                     <RotateCcw size={15} />
                 </button>
             </div>
@@ -338,6 +360,7 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                                         : contextGroups.map(id => <span key={id} className="users-admin-chip users-admin-chip--primary">{groupNames.get(id) || 'Perfil'}</span>)}
                                 </span>
                                 <span className={`users-admin-status users-admin-status--${situation}`}>{USER_SITUATION_LABELS[situation]}</span>
+                                <ChevronRight className="users-row__chevron" size={18} aria-hidden="true" />
                             </button>
                             <div className="users-row__actions">
                                 <button type="button" className="btn-secondary users-row__manage" onClick={() => onOpenUser(user)}>
@@ -345,7 +368,7 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                                 </button>
                                 <button
                                     type="button"
-                                    className="icon-btn"
+                                    className="icon-btn users-row__recovery"
                                     disabled={resetting}
                                     onClick={() => handleSendRecovery(user)}
                                     aria-label={`Enviar link de acesso para ${user.email}`}
@@ -387,7 +410,7 @@ export function UsersListTab({ contextId, contextLabel, grupos, exportConfigs, r
                     <>
                         <p>Remover a conta de <strong>{userToDelete?.nome || userToDelete?.email}</strong>?</p>
                         <p>A pessoa perde o login e todos os perfis, em todos os encontros. O cadastro e as participações continuam no histórico.</p>
-                        <p>Para tirar o acesso só deste encontro, use “Gerenciar acesso” e desmarque os perfis.</p>
+                        <p>Para tirar o acesso só deste encontro, abra a pessoa na lista e desmarque os perfis.</p>
                     </>
                 )}
                 onConfirm={handleDelete}
