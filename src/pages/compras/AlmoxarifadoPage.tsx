@@ -126,6 +126,7 @@ export function AlmoxarifadoPage() {
   const [itens, setItens] = useState<AlmoxarifadoItem[]>([]);
   const [saldos, setSaldos] = useState<AlmoxarifadoSaldo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busca, setBusca] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
@@ -157,8 +158,9 @@ export function AlmoxarifadoPage() {
     }
   }, []);
 
-  const loadSaldos = useCallback(async () => {
-    setLoading(true);
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadSaldos = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    (silent ? setIsRefreshing : setLoading)(true);
     try {
       const data = await almoxarifadoService.listarSaldos(encontroSelecionadoId, {
         busca,
@@ -170,7 +172,7 @@ export function AlmoxarifadoPage() {
       console.error('Erro ao carregar estoque:', error);
       toast.error('Não foi possível carregar o estoque.');
     } finally {
-      setLoading(false);
+      (silent ? setIsRefreshing : setLoading)(false);
     }
   }, [busca, categoriaFiltro, encontroSelecionadoId, equipeFiltro]);
 
@@ -334,7 +336,7 @@ export function AlmoxarifadoPage() {
       toast.success('Saldo cadastrado.');
       setSaldoForm(saldoFormInicial);
       setSaldoModalOpen(false);
-      await loadSaldos();
+      await loadSaldos({ silent: true });
     } catch (error) {
       console.error('Erro ao cadastrar saldo:', error);
       toast.error('Não foi possível cadastrar o saldo.');
@@ -356,7 +358,7 @@ export function AlmoxarifadoPage() {
       toast.success('Movimentação registrada.');
       setMovimentoForm(movimentoInicial);
       setMovimentoModalOpen(false);
-      await loadSaldos();
+      await loadSaldos({ silent: true });
     } catch (error) {
       console.error('Erro ao registrar movimentação:', error);
       toast.error(userFacingError(error, 'Não foi possível registrar a movimentação. Tente novamente.'));
@@ -419,8 +421,8 @@ export function AlmoxarifadoPage() {
         </div>
 
         <div className="almox-actions">
-          <button type="button" className="btn-secondary" onClick={loadSaldos} disabled={loading}>
-            {loading ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />}
+          <button type="button" className="btn-secondary" onClick={() => void loadSaldos({ silent: true })} disabled={loading || isRefreshing}>
+            {loading || isRefreshing ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />}
             Atualizar
           </button>
           {canManage && (
@@ -459,7 +461,7 @@ export function AlmoxarifadoPage() {
         </div>
       ) : (
         <>
-          <section className="almox-table-card">
+          <section className="almox-table-card" data-refreshing={isRefreshing}>
             <div className="almox-table-wrap">
               <table className="almox-table">
                 <thead>
@@ -511,7 +513,7 @@ export function AlmoxarifadoPage() {
             </div>
           </section>
 
-          <section className="almox-mobile-list">
+          <section className="almox-mobile-list" data-refreshing={isRefreshing}>
             {saldos.map((saldo) => (
               <article key={saldo.id} className="almox-mobile-card">
                 <header>

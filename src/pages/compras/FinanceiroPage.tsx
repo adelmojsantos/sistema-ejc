@@ -150,6 +150,7 @@ export function FinanceiroPage() {
   const [reconciliacoes, setReconciliacoes] = useState<FinanceiroReconciliacao[]>([]);
   const [reconciliationLoadError, setReconciliationLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [lancamentoModalOpen, setLancamentoModalOpen] = useState(false);
   const [categoriaModalOpen, setCategoriaModalOpen] = useState(false);
@@ -159,10 +160,11 @@ export function FinanceiroPage() {
   const [lancamentoForm, setLancamentoForm] = useState<FinanceiroLancamentoManualFormData>(lancamentoFormInicial);
   const [comprovanteFiles, setComprovanteFiles] = useState<File[]>([]);
 
-  const loadLancamentos = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadLancamentos = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!encontroSelecionadoId) return;
 
-    setLoading(true);
+    (silent ? setIsRefreshing : setLoading)(true);
     setReconciliationLoadError(false);
     try {
       const [lancamentosData, categoriasData, reconciliationData] = await Promise.all([
@@ -190,7 +192,7 @@ export function FinanceiroPage() {
       console.error('Erro ao carregar financeiro:', error);
       toast.error('Não foi possível carregar o financeiro.');
     } finally {
-      setLoading(false);
+      (silent ? setIsRefreshing : setLoading)(false);
     }
   }, [encontroSelecionadoId]);
 
@@ -281,7 +283,7 @@ export function FinanceiroPage() {
       setLancamentoForm(lancamentoFormInicial);
       setEditTarget(null);
       setComprovanteFiles([]);
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao criar lançamento financeiro:', error);
       toast.error('Não foi possível criar o lançamento.');
@@ -298,7 +300,7 @@ export function FinanceiroPage() {
       await financeiroService.cancelarLancamentoManual(cancelTarget.id);
       toast.success('Lançamento cancelado.');
       setCancelTarget(null);
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao cancelar lançamento financeiro:', error);
       toast.error('Não foi possível cancelar o lançamento.');
@@ -332,7 +334,7 @@ export function FinanceiroPage() {
         });
         toast.success('Categoria cadastrada.');
       }
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao salvar categoria financeira:', error);
       toast.error('Não foi possível salvar a categoria.');
@@ -349,7 +351,7 @@ export function FinanceiroPage() {
       if (lancamentoForm.categoria_id === categoria.id && categoria.ativo) {
         setLancamentoForm({ ...lancamentoForm, categoria_id: '' });
       }
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao alterar categoria financeira:', error);
       toast.error('Não foi possível alterar a categoria.');
@@ -363,7 +365,7 @@ export function FinanceiroPage() {
     try {
       await financeiroService.criarReconciliacao(formData);
       toast.success('Conciliação registrada e lançamento criado no Financeiro.');
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao conciliar recebimento:', error);
       toast.error(errorMessage(error, 'Não foi possível conciliar o recebimento.'));
@@ -378,7 +380,7 @@ export function FinanceiroPage() {
     try {
       await financeiroService.cancelarReconciliacao(id);
       toast.success('Conciliação cancelada. Os pagamentos voltaram a ficar disponíveis.');
-      await loadLancamentos();
+      await loadLancamentos({ silent: true });
     } catch (error) {
       console.error('Erro ao cancelar conciliação:', error);
       toast.error(errorMessage(error, 'Não foi possível cancelar a conciliação.'));
@@ -436,7 +438,7 @@ export function FinanceiroPage() {
       {reconciliationLoadError ? (
         <div className="card empty-state">
           Não foi possível carregar a conferência de recebimentos.
-          <button type="button" className="btn-secondary btn-sm" onClick={loadLancamentos}>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadLancamentos()}>
             Tentar novamente
           </button>
         </div>
@@ -459,7 +461,7 @@ export function FinanceiroPage() {
         <div className="card empty-state">Nenhum lançamento financeiro para este encontro.</div>
       ) : (
         <>
-          <section className="almox-table-card">
+          <section className="almox-table-card" data-refreshing={isRefreshing}>
           <div className="almox-table-wrap">
             <table className="almox-table">
               <thead>
@@ -530,7 +532,7 @@ export function FinanceiroPage() {
           </div>
           </section>
 
-          <section className="almox-mobile-list financeiro-mobile-list" aria-label="Lançamentos financeiros">
+          <section className="almox-mobile-list financeiro-mobile-list" data-refreshing={isRefreshing} aria-label="Lançamentos financeiros">
             {lancamentos.map((lancamento) => {
               const categoryLabel = lancamento.categoria?.nome || 'Sem categoria';
               const sourceLabel = origemLabel(lancamento.origem);

@@ -50,6 +50,7 @@ export function RecreacaoAdminPage() {
   const { encontros, encontroSelecionadoId: selectedEncontroId, encontroSelecionado } = useEncontros();
   const [registros, setRegistros] = useState<RecreacaoDados[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 400);
 
@@ -65,9 +66,10 @@ export function RecreacaoAdminPage() {
   const [showBadges, setShowBadges] = useState(false);
   const [badgeBackground, setBadgeBackground] = useState<BadgeBackground>('white');
 
-  const loadRegistros = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadRegistros = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selectedEncontroId) return;
-    setIsLoading(true);
+    (silent ? setIsRefreshing : setIsLoading)(true);
     try {
       const data = await recreacaoService.listarTodosPorEncontro(selectedEncontroId);
       setRegistros(data);
@@ -75,7 +77,7 @@ export function RecreacaoAdminPage() {
       console.error(err);
       toast.error('Erro ao carregar dados de recreação.');
     } finally {
-      setIsLoading(false);
+      (silent ? setIsRefreshing : setIsLoading)(false);
     }
   }, [selectedEncontroId]);
 
@@ -105,7 +107,7 @@ export function RecreacaoAdminPage() {
       await recreacaoService.excluir(registroToDelete.id);
       toast.success('Cadastro removido com sucesso.');
       setRegistroToDelete(null);
-      await loadRegistros();
+      await loadRegistros({ silent: true });
     } catch (err) {
       console.error(err);
       toast.error('Erro ao remover cadastro de recreação.');
@@ -395,7 +397,7 @@ export function RecreacaoAdminPage() {
           <p style={{ opacity: 0.4 }}>Tente ajustar seus filtros ou mude o encontro atual.</p>
         </div>
       ) : (
-        <div style={{
+        <div data-refreshing={isRefreshing} style={{
           display: 'grid',
           gridTemplateColumns: '1fr',
           gap: '1rem'
@@ -634,7 +636,7 @@ export function RecreacaoAdminPage() {
           participacaoId={selectedParticipacaoId || ''}
           encontroId={selectedEncontroId}
           onSave={() => {
-            loadRegistros();
+            loadRegistros({ silent: true });
           }}
           allowParticipantSelection={isAddingNew}
           initialChildId={selectedChildId}

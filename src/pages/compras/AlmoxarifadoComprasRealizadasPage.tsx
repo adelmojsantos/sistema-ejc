@@ -3,9 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useEncontros } from '../../contexts/EncontroContext';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { almoxarifadoService } from '../../services/almoxarifadoService';
 import type { AlmoxarifadoCompra } from '../../types/almoxarifado';
 import './AlmoxarifadoPage.css';
+
+const LIST_PATH = '/compras/almoxarifado/compras-realizadas';
 
 const money = (value: number | null | undefined) =>
   (value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -13,6 +17,7 @@ const money = (value: number | null | undefined) =>
 export function AlmoxarifadoComprasRealizadasPage() {
   const navigate = useNavigate();
   const { encontroSelecionadoId } = useEncontros();
+  const { restoredPosition, rememberReturn } = useListReturn(LIST_PATH);
   const [compras, setCompras] = useState<AlmoxarifadoCompra[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,6 +41,13 @@ export function AlmoxarifadoComprasRealizadasPage() {
     () => compras.filter((compra) => compra.status === 'finalizada'),
     [compras],
   );
+  const { getItemProps } = useListPosition(!loading && comprasRealizadas.length > 0, restoredPosition);
+
+  const openCompra = (compraId: string) => {
+    const path = `${LIST_PATH}/${compraId}`;
+    rememberReturn(path, compraId, undefined);
+    navigate(path);
+  };
 
   return (
     <section className="almox-page fade-in">
@@ -63,7 +75,7 @@ export function AlmoxarifadoComprasRealizadasPage() {
         <section className="card almox-history-card">
           <div className="almox-history-list">
             {comprasRealizadas.map((compra) => (
-              <article key={compra.id} className="almox-history-item">
+              <article key={compra.id} {...getItemProps(compra.id)} className="almox-history-item">
                 <div className="almox-history-summary">
                   <div className="almox-history-title">
                     <strong>{new Date(`${compra.data_compra}T00:00:00`).toLocaleDateString('pt-BR')}</strong>
@@ -79,7 +91,7 @@ export function AlmoxarifadoComprasRealizadasPage() {
                 <button
                   type="button"
                   className="btn-secondary btn-sm"
-                  onClick={() => navigate(`/compras/almoxarifado/compras-realizadas/${compra.id}`)}
+                  onClick={() => openCompra(compra.id)}
                 >
                   <Eye size={16} /> Ver itens
                 </button>

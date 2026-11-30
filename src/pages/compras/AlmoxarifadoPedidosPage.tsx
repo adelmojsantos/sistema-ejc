@@ -99,6 +99,7 @@ export function AlmoxarifadoPedidosPage() {
   const [itens, setItens] = useState<AlmoxarifadoItem[]>([]);
   const [pedidos, setPedidos] = useState<AlmoxarifadoPedido[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [busca, setBusca] = useState(() => searchParams.get('busca') ?? '');
@@ -124,8 +125,9 @@ export function AlmoxarifadoPedidosPage() {
     }
   }, []);
 
-  const loadPedidos = useCallback(async () => {
-    setLoading(true);
+  // silent: recarrega mantendo a lista na tela (preserva a rolagem).
+  const loadPedidos = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    (silent ? setIsRefreshing : setLoading)(true);
     try {
       const data = await almoxarifadoService.listarPedidos(encontroSelecionadoId, {
         busca,
@@ -137,7 +139,7 @@ export function AlmoxarifadoPedidosPage() {
       console.error('Erro ao carregar pedidos:', error);
       toast.error('Não foi possível carregar os pedidos.');
     } finally {
-      setLoading(false);
+      (silent ? setIsRefreshing : setLoading)(false);
     }
   }, [busca, encontroSelecionadoId, equipeFiltro, statusFiltro]);
 
@@ -177,7 +179,7 @@ export function AlmoxarifadoPedidosPage() {
       toast.success('Pedido criado.');
       setPedidoModalOpen(false);
       setPedidoForm(pedidoFormInicial);
-      await loadPedidos();
+      await loadPedidos({ silent: true });
     } catch (error) {
       console.error('Erro ao criar pedido:', error);
       toast.error('Não foi possível criar o pedido.');
@@ -204,7 +206,7 @@ export function AlmoxarifadoPedidosPage() {
       toast.success('Item adicionado e cruzado com o estoque.');
       setItemModalOpen(false);
       setItemForm(itemFormInicial);
-      await loadPedidos();
+      await loadPedidos({ silent: true });
     } catch (error) {
       console.error('Erro ao adicionar item:', error);
       toast.error('Não foi possível adicionar o item.');
@@ -221,7 +223,7 @@ export function AlmoxarifadoPedidosPage() {
     try {
       await almoxarifadoService.atualizarPedido(pedido.id, { status: 'enviado' });
       toast.success('Pedido enviado para compras.');
-      await loadPedidos();
+      await loadPedidos({ silent: true });
     } catch (error) {
       console.error('Erro ao enviar pedido:', error);
       toast.error('Não foi possível enviar o pedido.');
@@ -250,7 +252,7 @@ export function AlmoxarifadoPedidosPage() {
         await almoxarifadoService.recalcularPedidosRelacionados(relatedItem.id);
       }
       toast.success('Item removido do pedido.');
-      await loadPedidos();
+      await loadPedidos({ silent: true });
     } catch (error) {
       console.error('Erro ao remover item:', error);
       toast.error('Não foi possível remover o item.');
@@ -273,7 +275,7 @@ export function AlmoxarifadoPedidosPage() {
       await Promise.all(relatedItemIds.map((itemId) => almoxarifadoService.recalcularPedidosRelacionados(itemId)));
       toast.success('Pedido cancelado.');
       setPedidoCancelamento(null);
-      await loadPedidos();
+      await loadPedidos({ silent: true });
     } catch (error) {
       console.error('Erro ao cancelar pedido:', error);
       toast.error('Não foi possível cancelar o pedido.');
@@ -322,8 +324,8 @@ export function AlmoxarifadoPedidosPage() {
           </SelectField>
         </div>
         <div className="almox-actions">
-          <button type="button" className="btn-secondary" onClick={loadPedidos} disabled={loading}>
-            {loading ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />} Atualizar
+          <button type="button" className="btn-secondary" onClick={() => void loadPedidos({ silent: true })} disabled={loading || isRefreshing}>
+            {loading || isRefreshing ? <Loader className="animate-spin" size={17} /> : <RefreshCw size={17} />} Atualizar
           </button>
           <button type="button" className="btn-primary" onClick={openCreatePedido}>
             <Plus size={17} /> Novo pedido
@@ -336,7 +338,7 @@ export function AlmoxarifadoPedidosPage() {
       ) : pedidos.length === 0 ? (
         <div className="card empty-state">Nenhum pedido encontrado.</div>
       ) : (
-        <section className="almox-order-list">
+        <section className="almox-order-list" data-refreshing={isRefreshing}>
           {pedidos.map((pedido) => (
             <article key={pedido.id} className="card almox-order-card">
               <header>

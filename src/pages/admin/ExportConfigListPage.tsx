@@ -3,11 +3,17 @@ import { exportConfigService } from '../../services/exportConfigService';
 import type { ExportConfig } from '../../services/exportConfigService';
 import { Plus, Pencil, Trash2, FileText, ChevronLeft, Loader } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { toast } from 'react-hot-toast';
+
+const LIST_PATH = '/secretaria/configuracoes-exportacao';
 
 export function ExportConfigListPage() {
     const [configs, setConfigs] = useState<(ExportConfig & { encontros: { nome: string, tema: string } | null })[]>([]);
     const [loading, setLoading] = useState(true);
+    const { restoredPosition, rememberReturn } = useListReturn(LIST_PATH);
+    const { getItemProps } = useListPosition(!loading, restoredPosition);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -24,6 +30,12 @@ export function ExportConfigListPage() {
         } finally {
             setLoading(false);
         }
+    }
+
+    function openForm(id: string | null) {
+        const path = `${LIST_PATH}/${id ?? 'novo'}`;
+        rememberReturn(path, id, undefined);
+        navigate(path);
     }
 
     async function handleExcluir(id: string) {
@@ -58,7 +70,7 @@ export function ExportConfigListPage() {
                     </div>
 
                     <button 
-                        onClick={() => navigate('novo')}
+                        onClick={() => openForm(null)}
                         className="btn-primary flex items-center gap-2"
                     >
                         <Plus size={18} />
@@ -89,7 +101,7 @@ export function ExportConfigListPage() {
                                 </thead>
                                 <tbody>
                                     {configs.map((c) => (
-                                        <tr key={c.id}>
+                                        <tr key={c.id} {...getItemProps(c.id)}>
                                             <td style={{ padding: '1rem' }}>
                                                 <div style={{ fontWeight: 600 }}>{c.encontros?.nome}</div>
                                                 <div style={{ fontSize: '0.8rem', opacity: 0.6 }}>{c.encontros?.tema}</div>
@@ -114,7 +126,7 @@ export function ExportConfigListPage() {
                                             <td style={{ padding: '1rem', textAlign: 'right' }}>
                                                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                                                     <button 
-                                                        onClick={() => navigate(`${c.id}`)}
+                                                        onClick={() => openForm(c.id)}
                                                         className="icon-btn edit" 
                                                         title="Editar"
                                                         style={{ color: 'var(--primary-color)' }}

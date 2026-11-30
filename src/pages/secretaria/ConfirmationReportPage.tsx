@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useListPosition } from '../../hooks/useListPosition';
+import { useListReturn } from '../../hooks/useListReturn';
 import { useNavigate } from 'react-router-dom';
 import { equipeService } from '../../services/equipeService';
 import { useEncontros } from '../../contexts/EncontroContext';
@@ -43,17 +45,28 @@ function formatDate(date: string | null | undefined) {
   }
 }
 
+type TeamFilter = 'all' | 'confirmed' | 'pending';
+
+interface ListFilters {
+  search: string;
+  filter: TeamFilter;
+}
+
+const LIST_PATH = '/secretaria/confirmacoes';
+
 type EquipeResumo = Awaited<ReturnType<typeof equipeService.listarResumoConfirmacoes>>[number];
 
 export function ConfirmationReportPage() {
   const navigate = useNavigate();
   const { encontros, encontroSelecionadoId: selectedEncontroId } = useEncontros();
+  const { restoredState, restoredPosition, rememberReturn } = useListReturn<ListFilters>(LIST_PATH);
   const [equipesResumo, setEquipesResumo] = useState<EquipeResumo[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(restoredState?.search ?? '');
   const debouncedSearch = useDebounce(searchTerm, 400);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
+  const [activeFilter, setActiveFilter] = useState<TeamFilter>(restoredState?.filter ?? 'all');
+  const { getItemProps } = useListPosition(!isLoading && equipesResumo.length > 0, restoredPosition);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -107,7 +120,9 @@ export function ConfirmationReportPage() {
   }, [equipesResumo, activeFilter, debouncedSearch]);
 
   const handleVisualizarEquipe = (equipeId: string) => {
-    navigate(`/secretaria/confirmacoes/${equipeId}`, {
+    const path = `${LIST_PATH}/${equipeId}`;
+    rememberReturn(path, equipeId, { search: searchTerm, filter: activeFilter });
+    navigate(path, {
       state: { encontroId: selectedEncontroId }
     });
   };
@@ -544,6 +559,7 @@ export function ConfirmationReportPage() {
             {displayedTeams.map(status => (
               <div
                 key={status.equipe_id}
+                {...getItemProps(status.equipe_id)}
                 className="card animate-fade-in"
                 style={{
                   padding: '1.25rem',

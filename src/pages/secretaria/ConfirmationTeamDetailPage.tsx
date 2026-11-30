@@ -45,6 +45,7 @@ import { toast } from 'react-hot-toast';
 import { Modal as _Modal } from '../../components/ui/Modal';
 import { PessoaForm } from '../../components/pessoa/PessoaForm';
 import { useAuth } from '../../hooks/useAuth';
+import { useListPosition } from '../../hooks/useListPosition';
 import { validatePessoaForConfirmation } from '../../utils/pessoaValidation';
 import { PessoaContextDrawer } from '../../components/secretaria/PessoaContextDrawer';
 import { EncontreiroFotoModal, type EncontreiroFotoTarget } from '../../components/coordenador/EncontreiroFotoModal';
@@ -82,6 +83,7 @@ export function ConfirmationTeamDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [editingPessoa, setEditingPessoa] = useState<Pessoa | null>(null);
+  const { rememberPosition, getItemProps } = useListPosition(!editingPessoa && !isLoading);
   const [finalizeModal, setFinalizeModal] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [activeTeamFilter, setActiveTeamFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
@@ -226,7 +228,9 @@ export function ConfirmationTeamDetailPage() {
   const handleOpenPessoaEdit = async (pessoaId: string) => {
     setIsActionLoading(true);
     try {
-      setEditingPessoa(await pessoaService.buscarPorId(pessoaId));
+      const pessoa = await pessoaService.buscarPorId(pessoaId);
+      rememberPosition(pessoaId);
+      setEditingPessoa(pessoa);
     } catch (error) {
       console.error('Erro ao carregar dados completos da pessoa:', error);
       toast.error('Não foi possível carregar os dados completos para edição.');
@@ -1019,6 +1023,7 @@ export function ConfirmationTeamDetailPage() {
                 </div>
               )}
               <div
+                {...getItemProps(p.pessoas.id)}
                 className={`card animate-fade-in secretaria-team-member-card${isExpanded ? ' secretaria-team-member-card--expanded' : ''}${p.dados_confirmados ? '' : ' secretaria-team-member-card--pending'}`}
                 style={{
                   padding: '1.25rem',

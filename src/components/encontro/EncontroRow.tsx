@@ -1,14 +1,15 @@
 import { Calendar, Check, Copy, LayoutGrid, LinkIcon, MapPin, Music, Pencil, Quote, Trash2, Youtube } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
 import type { Encontro } from '../../types/encontro';
 import { buildPublicFormUrl } from '../../utils/publicFormUrl';
 
 interface EncontroRowProps {
     encontro: Encontro;
+    onQuadrante: (encontro: Encontro) => void;
     onEdit: (encontro: Encontro) => void;
     onDelete: (encontro: Encontro) => void;
+    itemProps?: Record<string, string>;
 }
 
 function formatDateRange(start: string, end: string) {
@@ -65,8 +66,7 @@ function formatDateRange(start: string, end: string) {
     return parts.join(' e ') + ' e ' + lastPart + '/' + finalYear;
 }
 
-export function EncontroRow({ encontro, onEdit, onDelete }: EncontroRowProps) {
-    const navigate = useNavigate();
+export function EncontroRow({ encontro, onQuadrante, onEdit, onDelete, itemProps }: EncontroRowProps) {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = (e: React.MouseEvent) => {
@@ -81,7 +81,7 @@ export function EncontroRow({ encontro, onEdit, onDelete }: EncontroRowProps) {
     };
 
     return (
-        <div className={`pessoa-row container-encontro-row ${encontro.ativo ? 'is-active' : ''}`}>
+        <div className={`pessoa-row container-encontro-row ${encontro.ativo ? 'is-active' : ''}`} {...itemProps}>
             <div className="encontro-row-layout">
                 {/* Zona 1: Encontro + Data */}
                 <div className="encontro-summary-zone">
@@ -168,7 +168,7 @@ export function EncontroRow({ encontro, onEdit, onDelete }: EncontroRowProps) {
                 <div className="encontro-actions">
                     <button 
                         className={`icon-btn quadrante-btn ${encontro.ativo ? 'active-encounter' : 'historical-encounter'}`}
-                        onClick={() => navigate(`/cadastros/encontros/${encontro.id}/quadrante`)} 
+                        onClick={() => onQuadrante(encontro)}
                         title={encontro.ativo ? 'Configurar Quadrante' : 'Ver Quadrante'}
                     >
                         <LayoutGrid size={15} />

@@ -10299,6 +10299,13 @@ textarea.form-input {
   }
 }
 
+/* Lista recarregando em segundo plano: permanece visível, sem aceitar cliques. */
+[data-refreshing='true'] {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .route-loading-fallback__spinner {
     animation-duration: 1.8s;
