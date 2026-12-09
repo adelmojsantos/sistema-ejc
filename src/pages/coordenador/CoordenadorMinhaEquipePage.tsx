@@ -25,7 +25,6 @@ import {
   Baby,
   Car,
   ClipboardCheck,
-  Copy,
   QrCode,
   LayoutGrid,
   ArrowRight,
@@ -75,7 +74,7 @@ import './CoordenadorMinhaEquipePage.css';
 import { getInitials } from '../../components/equipe/teamMemberCard';
 import '../../components/equipe/TeamMemberCard.css';
 import { Minus, Plus } from 'phosphor-react';
-import { buildPublicFormUrl } from '../../utils/publicFormUrl';
+import { RecepcaoRecreacaoShareModal } from '../../components/coordenador/RecepcaoRecreacaoShareModal';
 
 interface EquipeMember {
   id: string;
@@ -265,7 +264,8 @@ export function CoordenadorMinhaEquipePage() {
   const [isLoadingAvaliacao, setIsLoadingAvaliacao] = useState(false);
   const [isPesquisaShareOpen, setIsPesquisaShareOpen] = useState(false);
   const [publicFormPublished, setPublicFormPublished] = useState(false);
-  const [publicFormLinkCopied, setPublicFormLinkCopied] = useState(false);
+  const [isPublicFormShareOpen, setIsPublicFormShareOpen] = useState(false);
+  const [publicFormEncontroNome, setPublicFormEncontroNome] = useState('');
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
@@ -381,12 +381,13 @@ export function CoordenadorMinhaEquipePage() {
       setPublicFormPublished(false);
       const { data: encData } = await supabase
         .from('encontros')
-        .select('valor_taxa, pix_taxa_chave, pix_taxa_tipo, pix_taxa_qrcode_url, pix_camisetas_chave, pix_camisetas_tipo, pix_camisetas_qrcode_url, formulario_publico_ativo')
+        .select('nome, valor_taxa, pix_taxa_chave, pix_taxa_tipo, pix_taxa_qrcode_url, pix_camisetas_chave, pix_camisetas_tipo, pix_camisetas_qrcode_url, formulario_publico_ativo')
         .eq('id', userParticipacao.encontro_id)
         .single();
 
       if (encData) {
         setPublicFormPublished(Boolean(encData.formulario_publico_ativo));
+        setPublicFormEncontroNome(encData.nome ?? '');
         setValorTaxa(encData.valor_taxa || 0);
         setPixTaxa({
           chave: encData.pix_taxa_chave,
@@ -448,22 +449,7 @@ export function CoordenadorMinhaEquipePage() {
     }
   };
 
-  const canCopyPublicFormLink = (Boolean(userParticipacao?.coordenador) || isDeveloper) && publicFormPublished;
-
-  const handleCopyPublicFormLink = async () => {
-    if (!canCopyPublicFormLink || !userParticipacao?.encontro_id) return;
-
-    const url = buildPublicFormUrl(userParticipacao.encontro_id);
-    try {
-      await navigator.clipboard.writeText(url);
-      setPublicFormLinkCopied(true);
-      toast.success('Link de Recepção e Recreação copiado.');
-      window.setTimeout(() => setPublicFormLinkCopied(false), 2000);
-    } catch (error) {
-      console.error('Erro ao copiar link dos formulários públicos:', error);
-      toast.error('Não foi possível copiar o link.');
-    }
-  };
+  const canSharePublicForm = (Boolean(userParticipacao?.coordenador) || isDeveloper) && publicFormPublished;
 
   const handleUploadProof = async (e: React.ChangeEvent<HTMLInputElement>, tipo: 'taxas' | 'camisetas') => {
     const file = e.target.files?.[0];
@@ -961,16 +947,15 @@ export function CoordenadorMinhaEquipePage() {
         </div>
 
         <div className="team-header-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-          {canCopyPublicFormLink && (
+          {canSharePublicForm && (
             <button
               type="button"
-              onClick={() => void handleCopyPublicFormLink()}
+              onClick={() => setIsPublicFormShareOpen(true)}
               className="btn-secondary flex items-center gap-2 team-public-form-link"
               style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', width: isMobile ? '100%' : 'auto' }}
-              title="Copiar o link publicado para cadastro de veículos e crianças"
+              title="Link e guia em PDF para cadastro de veículos e crianças"
             >
-              {publicFormLinkCopied ? <Check size={16} /> : <Copy size={16} />}
-              <span>{publicFormLinkCopied ? 'Link copiado' : 'Link Recepção e Recreação'}</span>
+              <span>Recepção e Recreação</span>
             </button>
           )}
           {members.length > 0 && (
@@ -2281,6 +2266,15 @@ export function CoordenadorMinhaEquipePage() {
         confirmText="Finalizar Equipe"
         isLoading={isFinalizingTeam}
       />
+
+      {canSharePublicForm && userParticipacao?.encontro_id && (
+        <RecepcaoRecreacaoShareModal
+          isOpen={isPublicFormShareOpen}
+          encontroId={userParticipacao.encontro_id}
+          encontroNome={publicFormEncontroNome || 'Encontro'}
+          onClose={() => setIsPublicFormShareOpen(false)}
+        />
+      )}
 
       <RecepcaoDadosModal
         isOpen={!!recepcaoParticipacaoId}
