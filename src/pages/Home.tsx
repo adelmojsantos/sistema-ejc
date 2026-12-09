@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Variants } from 'framer-motion';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Check, CheckCircle2, ClipboardCheck, Copy, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowRight, Baby, Check, CheckCircle2, ClipboardCheck, Copy, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getDashboardMetrics } from '../config/dashboard';
@@ -11,7 +11,8 @@ import { useSharedLibraryAccess } from '../hooks/useSharedLibraryAccess';
 import { useEncontros } from '../contexts/EncontroContext';
 import { dashboardService } from '../services/dashboardService';
 import type { DashboardSummary } from '../types/dashboard';
-import { buildOnlineRegistrationUrl, buildPublicFormUrl } from '../utils/publicFormUrl';
+import { buildOnlineRegistrationUrl } from '../utils/publicFormUrl';
+import { RecepcaoRecreacaoShareModal } from '../components/coordenador/RecepcaoRecreacaoShareModal';
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -45,7 +46,7 @@ export function Home() {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [registrationLinkCopied, setRegistrationLinkCopied] = useState(false);
-  const [publicFormLinkCopied, setPublicFormLinkCopied] = useState(false);
+  const [isPublicFormShareOpen, setIsPublicFormShareOpen] = useState(false);
 
   const copyOnlineRegistrationLink = async () => {
     try {
@@ -55,18 +56,6 @@ export function Home() {
       window.setTimeout(() => setRegistrationLinkCopied(false), 2000);
     } catch {
       toast.error('Não foi possível copiar o link da inscrição online.');
-    }
-  };
-
-  const copyPublicFormLink = async () => {
-    if (!encontroSelecionado?.id) return;
-    try {
-      await navigator.clipboard.writeText(buildPublicFormUrl(encontroSelecionado.id));
-      setPublicFormLinkCopied(true);
-      toast.success('Link de Recepção e Recreação copiado!');
-      window.setTimeout(() => setPublicFormLinkCopied(false), 2000);
-    } catch {
-      toast.error('Não foi possível copiar o link de Recepção e Recreação.');
     }
   };
 
@@ -139,11 +128,11 @@ export function Home() {
               {encontroSelecionado.formulario_publico_ativo && (
                 <button
                   type="button"
-                  className={`dashboard-work__registration-link ${publicFormLinkCopied ? 'is-copied' : ''}`}
-                  onClick={copyPublicFormLink}
+                  className="dashboard-work__registration-link"
+                  onClick={() => setIsPublicFormShareOpen(true)}
                 >
-                  {publicFormLinkCopied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
-                  <span>{publicFormLinkCopied ? 'Link copiado' : 'Copiar link Recepção e Recreação'}</span>
+                  <Baby size={17} aria-hidden="true" />
+                  <span>Recepção e Recreação</span>
                 </button>
               )}
               {hasPermission('modulo_admin') && (
@@ -245,6 +234,15 @@ export function Home() {
             </div>
           )}
         </section>
+      )}
+
+      {encontroSelecionado?.ativo && encontroSelecionado.formulario_publico_ativo && (
+        <RecepcaoRecreacaoShareModal
+          isOpen={isPublicFormShareOpen}
+          encontroId={encontroSelecionado.id}
+          encontroNome={encontroSelecionado.nome}
+          onClose={() => setIsPublicFormShareOpen(false)}
+        />
       )}
 
       <section aria-labelledby="dashboard-modules-title">
