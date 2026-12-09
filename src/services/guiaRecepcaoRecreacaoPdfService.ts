@@ -52,16 +52,6 @@ export function buildGuiaFileName(encontroNome: string): string {
   return `guia-recepcao-recreacao${slug ? `-${slug}` : ''}.pdf`;
 }
 
-export function buildGuiaWhatsAppMessage(encontroNome: string, link: string): string {
-  return [
-    `*${encontroNome}*: cadastro de carros e crianças`,
-    '',
-    'Quem vai de carro ou moto e quem tem filhos na Recreação deve se cadastrar pelo link abaixo. O passo a passo está no PDF.',
-    '',
-    link,
-  ].join('\n');
-}
-
 const PAGE_WIDTH = 210;
 const MARGIN = 18;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;

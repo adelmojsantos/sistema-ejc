@@ -955,7 +955,6 @@ export function CoordenadorMinhaEquipePage() {
               style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', width: isMobile ? '100%' : 'auto' }}
               title="Link e guia em PDF para cadastro de veículos e crianças"
             >
-              <Baby size={16} />
               <span>Recepção e Recreação</span>
             </button>
           )}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Variants } from 'framer-motion';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Baby, Check, CheckCircle2, ClipboardCheck, Copy, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, CheckCircle2, ClipboardCheck, Copy, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getDashboardMetrics } from '../config/dashboard';
@@ -131,7 +131,6 @@ export function Home() {
                   className="dashboard-work__registration-link"
                   onClick={() => setIsPublicFormShareOpen(true)}
                 >
-                  <Baby size={17} aria-hidden="true" />
                   <span>Recepção e Recreação</span>
                 </button>
               )}

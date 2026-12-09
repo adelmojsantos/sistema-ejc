@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Download, Loader, MessageCircle } from 'lucide-react';
+import { Copy, Download, Loader } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { QRCodeCanvas } from 'qrcode.react';
 
 import { Modal } from '../ui/Modal';
 import {
   buildGuiaFileName,
-  buildGuiaWhatsAppMessage,
   gerarGuiaRecepcaoRecreacaoPdf,
   GUIA_AVISO,
   GUIA_PASSOS,
@@ -15,7 +14,7 @@ import {
   GUIA_TITULO,
 } from '../../services/guiaRecepcaoRecreacaoPdfService';
 import { buildPublicFormUrl } from '../../utils/publicFormUrl';
-import { downloadFile, shareFileOnWhatsApp } from '../../utils/shareFile';
+import { downloadFile } from '../../utils/downloadFile';
 
 interface RecepcaoRecreacaoShareModalProps {
   isOpen: boolean;
@@ -24,11 +23,9 @@ interface RecepcaoRecreacaoShareModalProps {
   onClose: () => void;
 }
 
-type PendingAction = 'whatsapp' | 'download' | null;
-
 export function RecepcaoRecreacaoShareModal({ isOpen, encontroId, encontroNome, onClose }: RecepcaoRecreacaoShareModalProps) {
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [pending, setPending] = useState<PendingAction>(null);
+  const [isExporting, setIsExporting] = useState(false);
   const link = buildPublicFormUrl(encontroId);
 
   const buildPdfFile = async () => {
@@ -40,30 +37,15 @@ export function RecepcaoRecreacaoShareModal({ isOpen, encontroId, encontroNome, 
     return new File([blob], buildGuiaFileName(encontroNome), { type: 'application/pdf' });
   };
 
-  const shareOnWhatsApp = async () => {
-    setPending('whatsapp');
-    try {
-      const file = await buildPdfFile();
-      const result = await shareFileOnWhatsApp(file, buildGuiaWhatsAppMessage(encontroNome, link));
-      if (result === 'downloaded') {
-        toast.success('PDF baixado. Anexe o arquivo na conversa do WhatsApp.');
-      }
-    } catch {
-      toast.error('Não foi possível compartilhar o guia.');
-    } finally {
-      setPending(null);
-    }
-  };
-
   const downloadPdf = async () => {
-    setPending('download');
+    setIsExporting(true);
     try {
       downloadFile(await buildPdfFile());
       toast.success('Guia em PDF baixado.');
     } catch {
       toast.error('Não foi possível gerar o guia em PDF.');
     } finally {
-      setPending(null);
+      setIsExporting(false);
     }
   };
 
@@ -82,7 +64,7 @@ export function RecepcaoRecreacaoShareModal({ isOpen, encontroId, encontroNome, 
     <Modal isOpen={isOpen} onClose={onClose} title="Recepção e Recreação" maxWidth="680px">
       <div className="rr-share">
         <p className="rr-share__intro">
-          Guia para a equipe cadastrar carros e crianças sem precisar de login. Confira abaixo e envie para o grupo.
+          Guia para a equipe cadastrar carros e crianças sem precisar de login. Confira abaixo, baixe o PDF ou copie o link para enviar ao grupo.
         </p>
 
         <article className="rr-guia" aria-label="Pré-visualização do guia">
@@ -122,13 +104,9 @@ export function RecepcaoRecreacaoShareModal({ isOpen, encontroId, encontroNome, 
             <Copy size={16} />
             Copiar link
           </button>
-          <button type="button" className="btn-secondary" onClick={() => void downloadPdf()} disabled={pending !== null}>
-            {pending === 'download' ? <Loader size={16} className="animate-spin" /> : <Download size={16} />}
+          <button type="button" className="btn-primary" onClick={() => void downloadPdf()} disabled={isExporting}>
+            {isExporting ? <Loader size={16} className="animate-spin" /> : <Download size={16} />}
             Exportar PDF
-          </button>
-          <button type="button" className="btn-primary" onClick={() => void shareOnWhatsApp()} disabled={pending !== null}>
-            {pending === 'whatsapp' ? <Loader size={16} className="animate-spin" /> : <MessageCircle size={16} />}
-            Enviar guia no WhatsApp
           </button>
         </div>
       </div>
