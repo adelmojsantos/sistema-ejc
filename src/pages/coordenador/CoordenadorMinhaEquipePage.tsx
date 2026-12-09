@@ -965,7 +965,7 @@ export function CoordenadorMinhaEquipePage() {
             <button
               type="button"
               onClick={() => void handleCopyPublicFormLink()}
-              className="btn-secondary flex items-center gap-2"
+              className="btn-secondary flex items-center gap-2 team-public-form-link"
               style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', width: isMobile ? '100%' : 'auto' }}
               title="Copiar o link publicado para cadastro de veículos e crianças"
             >
