@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GUIA_PASSOS } from '../../services/guiaRecepcaoRecreacaoPdfService';
 import { RecepcaoRecreacaoShareModal } from './RecepcaoRecreacaoShareModal';
 
 const mocks = vi.hoisted(() => ({
@@ -39,6 +40,19 @@ describe('RecepcaoRecreacaoShareModal', () => {
     mocks.share.mockResolvedValue('shared');
   });
 
+  it('exibe a pré-visualização do guia fora do container da página', () => {
+    const { container } = render(
+      <div style={{ transform: 'translateY(0)' }}>
+        <RecepcaoRecreacaoShareModal isOpen encontroId="encontro-52" encontroNome="52º EJC" onClose={vi.fn()} />
+      </div>
+    );
+
+    const preview = screen.getByRole('article', { name: 'Pré-visualização do guia' });
+    expect(container).not.toContainElement(preview);
+    expect(preview).toHaveTextContent('52º EJC · Recepção e Recreação');
+    GUIA_PASSOS.forEach((passo) => expect(preview).toHaveTextContent(passo.titulo));
+  });
+
   it('gera o guia e compartilha o PDF com a mensagem do encontro', async () => {
     const user = userEvent.setup();
     renderModal();
@@ -64,11 +78,11 @@ describe('RecepcaoRecreacaoShareModal', () => {
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('PDF baixado. Anexe o arquivo na conversa do WhatsApp.'));
   });
 
-  it('baixa o guia em PDF', async () => {
+  it('exporta o guia em PDF', async () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole('button', { name: 'Baixar PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Exportar PDF' }));
 
     await waitFor(() => expect(mocks.download).toHaveBeenCalled());
     expect((mocks.download.mock.calls[0][0] as File).name).toBe('guia-recepcao-recreacao-52-ejc.pdf');
