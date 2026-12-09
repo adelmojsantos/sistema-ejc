@@ -448,8 +448,10 @@ export function CoordenadorMinhaEquipePage() {
     }
   };
 
+  const canCopyPublicFormLink = (Boolean(userParticipacao?.coordenador) || isDeveloper) && publicFormPublished;
+
   const handleCopyPublicFormLink = async () => {
-    if (!userParticipacao?.coordenador || !userParticipacao.encontro_id || !publicFormPublished) return;
+    if (!canCopyPublicFormLink || !userParticipacao?.encontro_id) return;
 
     const url = buildPublicFormUrl(userParticipacao.encontro_id);
     try {
@@ -959,7 +961,7 @@ export function CoordenadorMinhaEquipePage() {
         </div>
 
         <div className="team-header-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-          {userParticipacao?.coordenador && publicFormPublished && (
+          {canCopyPublicFormLink && (
             <button
               type="button"
               onClick={() => void handleCopyPublicFormLink()}

@@ -36,6 +36,10 @@ vi.mock('../../components/encontro/EncontroForm', () => ({
   ),
 }));
 
+vi.mock('../../components/encontro/EncontroRow', () => ({
+  EncontroRow: ({ encontro: item }: { encontro: Encontro }) => <div data-testid="encontro-row">{item.nome}</div>,
+}));
+
 vi.mock('../../services/encontroService', () => ({
   encontroService: {
     listar: (...args: unknown[]) => listar(...args),
@@ -62,5 +66,31 @@ describe('EncontrosPage deep link', () => {
 
     expect(await screen.findByRole('heading', { name: 'Editando: 52º EJC' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Tema do encontro')).toBeInTheDocument();
+  });
+});
+
+describe('EncontrosPage listagem', () => {
+  beforeEach(() => {
+    listar.mockReset();
+  });
+
+  it('exibe os encontros em ordem histórica decrescente', async () => {
+    listar.mockResolvedValue([
+      { ...encontro, id: 'sem-edicao', nome: 'Rascunho', edicao: null },
+      { ...encontro, id: 'encontro-50', nome: '50º EJC', edicao: 50 },
+      encontro,
+      { ...encontro, id: 'encontro-51', nome: '51º EJC', edicao: 51 },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/cadastros/encontros']}>
+        <Routes>
+          <Route path="/cadastros/encontros" element={<EncontrosPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const rows = await screen.findAllByTestId('encontro-row');
+    expect(rows.map((row) => row.textContent)).toEqual(['52º EJC', '51º EJC', '50º EJC', 'Rascunho']);
   });
 });
