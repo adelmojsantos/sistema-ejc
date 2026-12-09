@@ -4871,6 +4871,17 @@ tbody tr:hover {
     justify-content: center;
   }
 
+  .team-header-actions > .team-public-form-link {
+    justify-content: center;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .team-header-actions > .team-public-form-link svg {
+    flex-shrink: 0;
+  }
+
   .team-member-actions {
     width: 100%;
   }

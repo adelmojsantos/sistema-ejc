@@ -17,6 +17,11 @@ type Mode = 'list' | 'create' | 'edit';
 
 const LIST_PATH = '/cadastros/encontros';
 
+// Ordem histórica: edição mais recente primeiro; encontros sem edição ficam ao final.
+function sortEncontrosDesc(encontros: Encontro[]): Encontro[] {
+    return [...encontros].sort((a, b) => (b.edicao ?? -Infinity) - (a.edicao ?? -Infinity));
+}
+
 export function EncontrosPage() {
     const navigate = useNavigate();
     const { id: encontroId } = useParams<{ id: string }>();
@@ -37,7 +42,7 @@ export function EncontrosPage() {
         setIsFetching(true);
         try {
             const data = await encontroService.listar();
-            setEncontros(data);
+            setEncontros(sortEncontrosDesc(data));
 
             if (encontroId) {
                 const encontro = data.find((item) => item.id === encontroId);
@@ -108,7 +113,7 @@ export function EncontrosPage() {
         try {
             if (mode === 'create') {
                 const nova = await encontroService.criar(data);
-                setEncontros((prev) => [nova, ...prev]);
+                setEncontros((prev) => sortEncontrosDesc([nova, ...prev]));
                 toast.success('Encontro criado com sucesso!');
             } else if (mode === 'edit' && selected) {
                 const atualizada = await encontroService.atualizar(selected.id, data);

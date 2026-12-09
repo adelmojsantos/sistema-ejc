@@ -448,8 +448,10 @@ export function CoordenadorMinhaEquipePage() {
     }
   };
 
+  const canCopyPublicFormLink = (Boolean(userParticipacao?.coordenador) || isDeveloper) && publicFormPublished;
+
   const handleCopyPublicFormLink = async () => {
-    if (!userParticipacao?.coordenador || !userParticipacao.encontro_id || !publicFormPublished) return;
+    if (!canCopyPublicFormLink || !userParticipacao?.encontro_id) return;
 
     const url = buildPublicFormUrl(userParticipacao.encontro_id);
     try {
@@ -959,11 +961,11 @@ export function CoordenadorMinhaEquipePage() {
         </div>
 
         <div className="team-header-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>
-          {userParticipacao?.coordenador && publicFormPublished && (
+          {canCopyPublicFormLink && (
             <button
               type="button"
               onClick={() => void handleCopyPublicFormLink()}
-              className="btn-secondary flex items-center gap-2"
+              className="btn-secondary flex items-center gap-2 team-public-form-link"
               style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', width: isMobile ? '100%' : 'auto' }}
               title="Copiar o link publicado para cadastro de veículos e crianças"
             >
