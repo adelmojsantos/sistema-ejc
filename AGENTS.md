@@ -376,6 +376,27 @@ Não faça automaticamente:
 
 Não descarte mudanças existentes do usuário.
 
+### 14.1. Nome de branches
+
+Ao criar uma branch, use um nome que descreva o que será aplicado, derivado
+da primeira mensagem do usuário na tarefa. Não use nomes genéricos ou gerados
+automaticamente (por exemplo, `claude/<palavras-aleatórias>`).
+
+Formato: `<tipo>/<descricao-curta>`, em minúsculas, sem acentos, com palavras
+separadas por hífen.
+
+Tipos usuais: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
+
+Exemplos:
+
+- `feat/encontros-ordem-decrescente-link-recepcao`
+- `fix/minha-equipe-botao-estourando-mobile`
+- `docs/agents-nomes-de-branch`
+
+Se a sessão já tiver iniciado em uma branch com nome genérico e ainda não
+houver commits nem PR nela, crie a branch descritiva a partir da base atualizada
+antes de começar o trabalho.
+
 Nunca execute sem autorização explícita:
 
 ```bash
