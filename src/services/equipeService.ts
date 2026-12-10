@@ -33,6 +33,27 @@ const normalizeComprovantes = (latestUrl?: string | null, urls?: unknown): strin
 };
 
 export const equipeService = {
+    /** Integrantes (participações) de uma equipe no encontro, ordenados por nome. */
+    async listarIntegrantesNoEncontro(encontroId: string, equipeId: string): Promise<{ id: string; nome: string }[]> {
+        const { data, error } = await supabase
+            .from('participacoes')
+            .select('id, pessoas!inner(nome_completo)')
+            .eq('encontro_id', encontroId)
+            .eq('equipe_id', equipeId);
+
+        if (error) throw error;
+
+        type IntegranteRow = {
+            id: string;
+            pessoas?: { nome_completo?: string | null } | { nome_completo?: string | null }[] | null;
+        };
+
+        return ((data || []) as IntegranteRow[]).map(row => {
+            const pessoa = Array.isArray(row.pessoas) ? row.pessoas[0] : row.pessoas;
+            return { id: row.id, nome: pessoa?.nome_completo || 'Sem Nome' };
+        }).sort((a, b) => a.nome.localeCompare(b.nome));
+    },
+
     async listar(): Promise<Equipe[]> {
         const { data, error } = await supabase
             .from(TABLE)

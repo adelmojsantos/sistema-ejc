@@ -1,0 +1,776 @@
+/* Pagamento de taxas — layout no padrão das listagens remodeladas (ver PedidosCamisetasPage.css e UsersAdminPage.css). */
+
+.taxas-page {
+  --taxas-warning-text: #b45309;
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  padding-bottom: 3rem;
+}
+
+:root[data-theme="dark"] .taxas-page,
+.dark .taxas-page {
+  --taxas-warning-text: #fbbf24;
+}
+
+.taxas-page > * {
+  min-width: 0;
+}
+
+/* Cabeçalho */
+.taxas-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.taxas-page__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.taxas-page__title > div {
+  min-width: 0;
+}
+
+.taxas-page__title .page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: none;
+  white-space: normal;
+}
+
+.taxas-page__title .page-title svg {
+  flex: none;
+  color: var(--primary-color);
+}
+
+.taxas-page__eyebrow {
+  margin: 0 0 0.1rem;
+  font-size: 0.8rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__menu-wrapper {
+  position: relative;
+}
+
+.taxas-page__menu-wrapper > .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.taxas-page__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  display: grid;
+  min-width: 260px;
+  padding: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
+}
+
+.taxas-page__menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.taxas-page__menu button:hover,
+.taxas-page__menu button:focus-visible {
+  background: var(--secondary-bg);
+}
+
+.taxas-page__menu hr {
+  margin: 0.3rem;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Indicadores */
+.taxas-page__kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+
+.taxas-page__kpi {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.8rem 1rem;
+}
+
+.taxas-page__kpi + .taxas-page__kpi {
+  border-left: 1px solid var(--border-color);
+}
+
+.taxas-page__kpi-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+
+.taxas-page__kpi-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+}
+
+.taxas-page__kpi-count {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.taxas-page__kpi-count small,
+.taxas-page__kpi-value small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted-text);
+}
+
+.taxas-page__kpi-value {
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.taxas-page__kpi-foot {
+  font-size: 0.74rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__kpi-foot b {
+  color: var(--taxas-warning-text);
+}
+
+.taxas-page__kpi-foot b.is-done {
+  color: var(--success-text);
+}
+
+.taxas-page__bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.taxas-page__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-color);
+  transition: width 0.3s;
+}
+
+.taxas-page__bar--thin {
+  height: 4px;
+  margin: 0.15rem 0;
+}
+
+/* Abas Encontristas | Equipes */
+.taxas-page__tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.taxas-page__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  margin-bottom: -1px;
+  padding: 0.6rem 0.1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.taxas-page__tab:hover,
+.taxas-page__tab:active {
+  background: transparent;
+  color: var(--primary-color);
+  transform: none;
+}
+
+.taxas-page__tab.is-active {
+  border-bottom-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.taxas-page__tab-count {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--secondary-bg);
+  color: var(--text-color);
+  font-size: 0.72rem;
+}
+
+.taxas-page__tab.is-active .taxas-page__tab-count {
+  border-color: transparent;
+  background: var(--primary-light);
+  color: var(--primary-color);
+}
+
+/* Resumo por equipe */
+.taxas-page__teams {
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+}
+
+.taxas-page__teams-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.taxas-page__teams-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.taxas-page__teams-head span {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__team-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.taxas-page__team,
+.taxas-page__team-select {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  justify-items: stretch;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.taxas-page__team {
+  position: relative;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-1);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Cartão de equipe: o botão de seleção ocupa o cartão todo; o de comprovante fica por cima. */
+div.taxas-page__team {
+  padding: 0;
+  cursor: default;
+}
+
+.taxas-page__team-select {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+}
+
+/* Os botões globais ganham fundo azul no hover/active; aqui o cartão só destaca a borda. */
+.taxas-page__team:hover,
+button.taxas-page__team:active {
+  border-color: var(--primary-color);
+  background: var(--surface-1);
+  color: var(--text-color);
+  transform: none;
+}
+
+.taxas-page__team-select:hover,
+.taxas-page__team-select:active {
+  background: transparent;
+  color: inherit;
+  transform: none;
+}
+
+.taxas-page__team-select:focus-visible,
+button.taxas-page__team:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.taxas-page__team-select:focus:not(:focus-visible),
+button.taxas-page__team:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.taxas-page__team.is-active,
+.taxas-page__team.is-active:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-light);
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+}
+
+.taxas-page__team-name {
+  overflow: hidden;
+  padding-right: 1.4rem;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taxas-page__team-count {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--primary-color);
+}
+
+.taxas-page__team-count small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted-text);
+}
+
+.taxas-page__team-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.taxas-page__team-meta.is-pending {
+  color: var(--taxas-warning-text);
+}
+
+.taxas-page__team-meta.is-done {
+  color: var(--success-text);
+}
+
+.taxas-page__team-proof {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  cursor: pointer;
+}
+
+.taxas-page__team-proof:hover,
+.taxas-page__team-proof:active {
+  background: var(--success-bg);
+  color: var(--success-text);
+  box-shadow: inset 0 0 0 1px var(--success-border);
+  transform: none;
+}
+
+/* "Ver todas" só existe no celular; no desktop todas as equipes aparecem. */
+.taxas-page__team--toggle {
+  display: none;
+}
+
+/* Situação do pagamento */
+.taxas-page__list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.taxas-page__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.taxas-page__view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--muted-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.taxas-page__view:hover {
+  border-color: var(--primary-color);
+  background: var(--surface-1);
+  color: var(--primary-color);
+}
+
+.taxas-page__view.is-active,
+.taxas-page__view.is-active:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.taxas-page__view-count {
+  min-width: 1.6rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--secondary-bg);
+  color: var(--text-color);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.taxas-page__view.is-active .taxas-page__view-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* Barra de ferramentas */
+.taxas-page__toolbar {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.taxas-page__search {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.taxas-page__clear-search {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+}
+
+.taxas-page__team-select-input {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.taxas-page__result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  font-size: 0.83rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__result > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+}
+
+.taxas-page__result strong {
+  color: var(--text-color);
+}
+
+.taxas-page__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 0;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.8rem;
+}
+
+.taxas-page__loading {
+  display: flex;
+  justify-content: center;
+  padding: 3rem;
+}
+
+.taxas-page__empty {
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+}
+
+/* Linhas por pessoa */
+.taxas-page__rows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taxas-page__row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-areas: 'avatar identity status actions';
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.taxas-page__row:hover {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+}
+
+.taxas-page__avatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+  font-weight: 700;
+}
+
+.taxas-page__identity {
+  grid-area: identity;
+  display: grid;
+  min-width: 0;
+}
+
+.taxas-page__identity strong,
+.taxas-page__identity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taxas-page__identity small {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+.taxas-page__identity small svg {
+  margin-right: 0.25rem;
+  vertical-align: -2px;
+}
+
+.taxas-page__identity small.is-empty {
+  opacity: 0.75;
+}
+
+.taxas-page__status {
+  grid-area: status;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.taxas-page__status.is-paid {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.taxas-page__status.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--taxas-warning-text);
+}
+
+.taxas-page__row-actions {
+  grid-area: actions;
+  display: grid;
+  /* Resumo e Confirmar/Estornar sempre com a mesma largura. */
+  grid-template-columns: repeat(2, 11rem);
+  gap: 0.4rem;
+}
+
+.taxas-page__row-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .taxas-page__team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .taxas-page__kpi-value {
+    white-space: normal;
+  }
+
+  .taxas-page__row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'avatar identity status'
+      'actions actions actions';
+    row-gap: 0.6rem;
+  }
+
+  .taxas-page__row-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .taxas-page {
+    gap: 0.8rem;
+    padding-top: 0.5rem;
+  }
+
+  .taxas-page__subtitle,
+  .taxas-page__teams-head span {
+    display: none;
+  }
+
+  .taxas-page__menu-wrapper,
+  .taxas-page__menu-wrapper > .btn-secondary {
+    width: 100%;
+  }
+
+  .taxas-page__menu {
+    left: 0;
+    right: auto;
+  }
+
+  .taxas-page__kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .taxas-page__kpi {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .taxas-page__kpi + .taxas-page__kpi {
+    border-top: 1px solid var(--border-color);
+    border-left: 0;
+  }
+
+  .taxas-page__team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .taxas-page__team-grid.is-collapsed > .taxas-page__team:nth-child(n + 6):not(.taxas-page__team--toggle) {
+    display: none;
+  }
+
+  .taxas-page__team--toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    border-style: dashed;
+    background: transparent;
+    color: var(--primary-color);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .taxas-page__team--toggle:hover {
+    background: transparent;
+    color: var(--primary-color);
+  }
+
+  .taxas-page__views {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .taxas-page__view {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.45rem 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .taxas-page__view-count {
+    min-width: 1.4rem;
+    padding: 0.05rem 0.35rem;
+  }
+
+  .taxas-page__toolbar {
+    flex-direction: column;
+  }
+
+  .taxas-page__team-select-input {
+    flex: 1 1 auto;
+  }
+
+  .taxas-page__row-actions > button {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* Em telas muito estreitas o botão vira só "Confirmar" para caber ao lado de "Resumo". */
+@media (max-width: 400px) {
+  .taxas-page__toggle-extra {
+    display: none;
+  }
+}

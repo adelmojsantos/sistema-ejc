@@ -44,37 +44,6 @@ export const taxaService = {
   },
 
   /**
-   * Filtra e ordena a lista de participantes com base nos critérios da UI.
-   */
-  filtrarParticipantes(
-    participantes: InscricaoEnriched[],
-    options: {
-      tab: 'encontristas' | 'equipes';
-      equipeId: string;
-      status: 'todos' | 'pagos' | 'pendentes';
-      search: string;
-    }
-  ): InscricaoEnriched[] {
-    const { tab, equipeId, status, search } = options;
-    const searchTerm = search.toLowerCase();
-
-    return participantes
-      .filter(p => {
-        const matchTab = tab === 'encontristas' ? p.participante : !p.participante;
-        if (!matchTab) return false;
-
-        const matchEquipe = tab === 'encontristas' || equipeId === 'all' || p.equipe_id === equipeId;
-        const matchStatus = status === 'todos'
-          || (status === 'pagos' && !!p.pago_taxa)
-          || (status === 'pendentes' && !p.pago_taxa);
-        const matchSearch = (p.pessoas?.nome_completo || '').toLowerCase().includes(searchTerm);
-
-        return matchEquipe && matchStatus && matchSearch;
-      })
-      .sort((a, b) => (a.pessoas?.nome_completo || '').localeCompare(b.pessoas?.nome_completo || ''));
-  },
-
-  /**
    * Atualiza o relatório de taxas de forma otimista.
    */
   atualizarRelatorioOtimista(

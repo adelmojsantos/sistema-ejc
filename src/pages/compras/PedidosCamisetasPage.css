@@ -1,0 +1,695 @@
+/* Pedidos de camisetas — layout no padrão das listagens remodeladas (ver UsersAdminPage.css). */
+
+.pedidos-camisetas {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  padding-bottom: 3rem;
+}
+
+.pedidos-camisetas > *,
+.pedidos-camisetas__body > * {
+  min-width: 0;
+}
+
+/* Cabeçalho */
+.pedidos-camisetas__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.pedidos-camisetas__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.pedidos-camisetas__title > div {
+  min-width: 0;
+}
+
+.pedidos-camisetas__title .page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: none;
+  white-space: normal;
+}
+
+.pedidos-camisetas__title .page-title svg {
+  color: var(--primary-color);
+  flex: none;
+}
+
+.pedidos-camisetas__eyebrow {
+  margin: 0 0 0.1rem;
+  font-size: 0.8rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.pedidos-camisetas__actions .btn-primary,
+.pedidos-camisetas__actions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.pedidos-camisetas__menu-wrapper {
+  position: relative;
+}
+
+.pedidos-camisetas__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  display: grid;
+  min-width: 250px;
+  padding: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
+}
+
+.pedidos-camisetas__menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.pedidos-camisetas__menu button:hover,
+.pedidos-camisetas__menu button:focus-visible {
+  background: var(--secondary-bg);
+}
+
+.pedidos-camisetas__menu hr {
+  margin: 0.3rem;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.pedidos-camisetas__body {
+  display: grid;
+  gap: 1rem;
+}
+
+.pedidos-camisetas__body .camiseta-separation {
+  margin-bottom: 0;
+}
+
+/* Resumo por equipe */
+.pedidos-camisetas__teams {
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+}
+
+.pedidos-camisetas__teams-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.pedidos-camisetas__teams-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.pedidos-camisetas__teams-head span {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__team-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pedidos-camisetas__team {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  white-space: normal;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Cartão de equipe: o botão de seleção ocupa o cartão todo; o de comprovante fica por cima. */
+div.pedidos-camisetas__team {
+  padding: 0;
+  cursor: default;
+}
+
+.pedidos-camisetas__team-select {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 0.15rem;
+  width: 100%;
+  white-space: normal;
+  height: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Os botões globais ganham fundo azul no hover/active; aqui o cartão só destaca a borda. */
+.pedidos-camisetas__team:hover,
+.pedidos-camisetas__team-select:hover,
+.pedidos-camisetas__team-select:active,
+button.pedidos-camisetas__team:active {
+  background: var(--surface-1);
+  transform: none;
+}
+
+.pedidos-camisetas__team:hover {
+  border-color: var(--primary-color);
+}
+
+.pedidos-camisetas__team-select:hover,
+.pedidos-camisetas__team-select:active {
+  background: transparent;
+}
+
+.pedidos-camisetas__team-select:focus-visible,
+button.pedidos-camisetas__team:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.pedidos-camisetas__team-select:focus:not(:focus-visible),
+button.pedidos-camisetas__team:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.pedidos-camisetas__team.is-active,
+.pedidos-camisetas__team.is-active:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-light);
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+}
+
+.pedidos-camisetas__team-name {
+  overflow: hidden;
+  padding-right: 1.4rem;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedidos-camisetas__team-count {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--primary-color);
+}
+
+.pedidos-camisetas__team-count small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__team-meta {
+  font-size: 0.72rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__team-meta span {
+  white-space: nowrap;
+}
+
+.pedidos-camisetas__team-proof {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  cursor: pointer;
+}
+
+.pedidos-camisetas__team-proof:hover {
+  background: var(--success-bg);
+  box-shadow: inset 0 0 0 1px var(--success-border);
+}
+
+/* "Ver todas" só existe no celular; no desktop todas as equipes aparecem. */
+.pedidos-camisetas__team--toggle {
+  display: none;
+}
+
+/* Abas de pagamento */
+.pedidos-camisetas__list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.pedidos-camisetas__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pedidos-camisetas__view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--muted-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pedidos-camisetas__view:hover {
+  background: var(--surface-1);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.pedidos-camisetas__view.is-active,
+.pedidos-camisetas__view.is-active:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.pedidos-camisetas__view-count {
+  min-width: 1.6rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--secondary-bg);
+  color: var(--text-color);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.pedidos-camisetas__view.is-active .pedidos-camisetas__view-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* Barra de ferramentas */
+.pedidos-camisetas__toolbar {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.pedidos-camisetas__search {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.pedidos-camisetas__clear-search {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+}
+
+.pedidos-camisetas__team-select-input {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.pedidos-camisetas__result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.83rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__result > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+}
+
+.pedidos-camisetas__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 0;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.8rem;
+}
+
+.pedidos-camisetas__loading {
+  display: flex;
+  justify-content: center;
+  padding: 3rem;
+}
+
+.pedidos-camisetas__empty {
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+}
+
+/* Linhas por pessoa */
+.pedidos-camisetas__rows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedidos-camisetas__rows[data-refreshing='true'] {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.pedidos-camisetas__row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.1fr) minmax(0, 2fr) auto auto;
+  grid-template-areas: 'avatar identity items status total';
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.pedidos-camisetas__row:hover {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+}
+
+.pedidos-camisetas__avatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+  font-weight: 700;
+}
+
+.pedidos-camisetas__identity {
+  grid-area: identity;
+  display: grid;
+  min-width: 0;
+}
+
+.pedidos-camisetas__identity strong,
+.pedidos-camisetas__identity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedidos-camisetas__identity small {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__items {
+  grid-area: items;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedidos-camisetas__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+  border-radius: 8px;
+  background: var(--secondary-bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pedidos-camisetas__item em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__item button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.pedidos-camisetas__item button:hover,
+.pedidos-camisetas__item button:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.pedidos-camisetas__status {
+  grid-area: status;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pedidos-camisetas__status.is-paid {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.pedidos-camisetas__status.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.pedidos-camisetas__total {
+  grid-area: total;
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+
+.pedidos-camisetas__total strong {
+  font-weight: 800;
+}
+
+.pedidos-camisetas__total small {
+  font-size: 0.72rem;
+  color: var(--muted-text);
+}
+
+/* Modal novo pedido */
+.pedidos-camisetas__modal-overlay {
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+.pedidos-camisetas__modal {
+  max-width: 600px;
+}
+
+.pedidos-camisetas__modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pedidos-camisetas__modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.pedidos-camisetas__modal-header .btn-icon {
+  display: flex;
+  margin: 0;
+}
+
+.pedidos-camisetas__modal-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 1rem;
+}
+
+.pedidos-camisetas__modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .pedidos-camisetas__team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pedidos-camisetas__row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'avatar identity total'
+      'items items items'
+      'status status status';
+    row-gap: 0.55rem;
+  }
+
+  .pedidos-camisetas__status {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .pedidos-camisetas {
+    gap: 0.8rem;
+    padding-top: 0.5rem;
+  }
+
+  .pedidos-camisetas__subtitle,
+  .pedidos-camisetas__teams-head span {
+    display: none;
+  }
+
+  .pedidos-camisetas__actions {
+    width: 100%;
+  }
+
+  .pedidos-camisetas__actions > *,
+  .pedidos-camisetas__menu-wrapper .btn-secondary {
+    flex: 1 1 0;
+    width: 100%;
+  }
+
+  .pedidos-camisetas__menu {
+    left: 0;
+    right: auto;
+  }
+
+  .pedidos-camisetas__team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pedidos-camisetas__team-grid.is-collapsed > .pedidos-camisetas__team:nth-child(n + 6):not(.pedidos-camisetas__team--toggle) {
+    display: none;
+  }
+
+  .pedidos-camisetas__team--toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    border-style: dashed;
+    background: transparent;
+    color: var(--primary-color);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .pedidos-camisetas__team--toggle:hover {
+    background: transparent;
+  }
+
+  .pedidos-camisetas__view {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .pedidos-camisetas__toolbar {
+    flex-direction: column;
+  }
+
+  .pedidos-camisetas__team-select-input {
+    flex: 1 1 auto;
+  }
+
+  .pedidos-camisetas__modal-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pedidos-camisetas__modal-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+}
