@@ -6,43 +6,25 @@ import { inscricaoService } from '../services/inscricaoService';
 import { taxaService } from '../services/taxaService';
 import type { Equipe } from '../types/equipe';
 import type { InscricaoEnriched } from '../types/inscricao';
-import { useDebounce } from './useDebounce';
 
 export type TaxaTab = 'encontristas' | 'equipes';
-export type TaxaPaymentStatusFilter = 'todos' | 'pagos' | 'pendentes';
 
 interface UseTaxasProps {
   encontroId: string;
   valorTaxa: number;
-  initialSearchTerm?: string;
-  initialActiveTab?: TaxaTab;
 }
 
 const isEquipeDirigentes = (nome?: string | null) =>
-  nome?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'dirigentes';
+  nome?.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'dirigentes';
 
-export function useTaxas({
-  encontroId,
-  valorTaxa,
-  initialSearchTerm = '',
-  initialActiveTab = 'encontristas',
-}: UseTaxasProps) {
-  // Estados de Dados
+/** Dados e mutações da tela de taxas. Filtros e apresentação ficam na página. */
+export function useTaxas({ encontroId, valorTaxa }: UseTaxasProps) {
   const [participantes, setParticipantes] = useState<InscricaoEnriched[]>([]);
   const [equipes, setEquipes] = useState<Equipe[]>([]);
   const [relatorioTaxas, setRelatorioTaxas] = useState<TaxaReport[]>([]);
-  
-  // Estados de UI/Filtros
-  const [activeTab, setActiveTab] = useState<TaxaTab>(initialActiveTab);
-  const [selectedEquipeId, setSelectedEquipeId] = useState<string>('all');
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState<TaxaPaymentStatusFilter>('todos');
-  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-  const debouncedSearch = useDebounce(searchTerm, 400);
-
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  // Carregamento de Dados
   const loadData = useCallback(async () => {
     if (!encontroId) return;
     setLoading(true);
@@ -67,34 +49,22 @@ export function useTaxas({
     loadData();
   }, [loadData]);
 
-  // Cálculos de Domínio (Delegados ao Service)
-  const stats = useMemo(() => 
+  const stats = useMemo(() =>
     taxaService.calcularStatsGeral(participantes, valorTaxa),
     [participantes, valorTaxa]
   );
 
-  const filteredParticipantes = useMemo(() => 
-    taxaService.filtrarParticipantes(participantes, {
-      tab: activeTab,
-      equipeId: selectedEquipeId,
-      status: paymentStatusFilter,
-      search: debouncedSearch
-    }),
-    [participantes, activeTab, selectedEquipeId, paymentStatusFilter, debouncedSearch]
-  );
-
-  // Ações/Mutações
   const togglePagamento = async (id: string, currentStatus: boolean) => {
     setUpdatingId(id);
     const novoStatus = !currentStatus;
     try {
       await inscricaoService.alterarStatusPagamento(id, novoStatus);
-      
+
       // Atualização Local Sincronizada (Otimista)
       setParticipantes(prev => prev.map(p => p.id === id ? { ...p, pago_taxa: novoStatus } : p));
       setRelatorioTaxas(prev => taxaService.atualizarRelatorioOtimista(prev, id, participantes, novoStatus));
 
-      toast.success('Status de pagamento atualizado!');
+      toast.success(novoStatus ? 'Pagamento confirmado.' : 'Pagamento estornado.');
     } catch (error) {
       console.error('Erro ao atualizar pagamento:', error);
       toast.error('Erro ao atualizar pagamento.');
@@ -104,26 +74,13 @@ export function useTaxas({
   };
 
   return {
-    // Dados
-    participantes: filteredParticipantes,
+    participantes,
     equipes,
     relatorioTaxas,
     stats,
     loading,
     updatingId,
-    
-    // UI State
-    activeTab,
-    selectedEquipeId,
-    paymentStatusFilter,
-    searchTerm,
-    
-    // Actions
     actions: {
-      setActiveTab,
-      setSelectedEquipeId,
-      setPaymentStatusFilter,
-      setSearchTerm,
       togglePagamento,
       refresh: loadData
     }
