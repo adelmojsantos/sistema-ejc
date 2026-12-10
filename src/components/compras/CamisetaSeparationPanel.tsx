@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle, ChevronDown, Clock3, FileText, Search, Shirt, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorageLink } from '../storage/StorageLink';
 
 export type CamisetaSeparationOrigin = 'equipes' | 'encontristas';
@@ -22,6 +22,8 @@ interface CamisetaSeparationPanelProps {
   teamItems: CamisetaSeparationItem[];
   encounteredItems: CamisetaSeparationItem[];
   loading?: boolean;
+  /** Pedido externo para abrir o painel já em uma origem (o `nonce` muda a cada pedido). */
+  openRequest?: { origin: CamisetaSeparationOrigin; nonce: number } | null;
 }
 
 const paymentFilters: Array<{ value: CamisetaPaymentFilter; label: string }> = [
@@ -34,6 +36,7 @@ export function CamisetaSeparationPanel({
   teamItems,
   encounteredItems,
   loading = false,
+  openRequest = null,
 }: CamisetaSeparationPanelProps) {
   const [view, setView] = useState<'separacao' | 'producao'>('separacao');
   const [origin, setOrigin] = useState<CamisetaSeparationOrigin>('equipes');
@@ -41,6 +44,20 @@ export function CamisetaSeparationPanel({
   const [search, setSearch] = useState('');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Pedido externo (ex.: cartão "Encontristas"): abre o painel na origem pedida.
+  const [handledNonce, setHandledNonce] = useState<number | null>(null);
+  if (openRequest && openRequest.nonce !== handledNonce) {
+    setHandledNonce(openRequest.nonce);
+    setIsPanelOpen(true);
+    setView('separacao');
+    setOrigin(openRequest.origin);
+  }
+
+  useEffect(() => {
+    if (openRequest) sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [openRequest]);
 
   const allItems = useMemo(() => [...teamItems, ...encounteredItems], [teamItems, encounteredItems]);
   const sourceItems = origin === 'equipes' ? teamItems : encounteredItems;
@@ -144,7 +161,7 @@ export function CamisetaSeparationPanel({
   };
 
   return (
-    <section className="camiseta-separation" aria-labelledby="camiseta-separation-title">
+    <section ref={sectionRef} className="camiseta-separation" aria-labelledby="camiseta-separation-title">
       <button
         type="button"
         className="camiseta-separation__toggle"
@@ -157,6 +174,9 @@ export function CamisetaSeparationPanel({
           <div>
             <span className="camiseta-separation__eyebrow">Conferência e separação</span>
             <h2 id="camiseta-separation-title">Pedidos e intenções de camisetas</h2>
+            <span className="camiseta-separation__origin-split">
+              Equipes <strong>{units(teamItems)}</strong> · Encontristas <strong>{units(encounteredItems)}</strong>
+            </span>
           </div>
         </div>
         <div className="camiseta-separation__compact-metrics" aria-label="Resumo das camisetas">

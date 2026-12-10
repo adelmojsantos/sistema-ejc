@@ -9134,6 +9134,18 @@ textarea.form-input {
   text-transform: uppercase;
 }
 
+.camiseta-separation__origin-split {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.camiseta-separation__origin-split strong {
+  color: var(--text-color);
+}
+
 .camiseta-separation__header h2 {
   margin: 0;
   font-size: 1.2rem;

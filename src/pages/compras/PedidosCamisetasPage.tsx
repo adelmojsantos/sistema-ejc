@@ -1,9 +1,9 @@
-import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
+import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Plus, RotateCcw, Search, Shirt, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { CamisetaSeparationPanel, type CamisetaSeparationItem } from '../../components/compras/CamisetaSeparationPanel';
+import { CamisetaSeparationPanel, type CamisetaSeparationItem, type CamisetaSeparationOrigin } from '../../components/compras/CamisetaSeparationPanel';
 import { PaymentProofGalleryModal } from '../../components/compras/PaymentProofGalleryModal';
 import { PixPaymentInfo } from '../../components/financeiro/PixPaymentInfo';
 import { useEncontros } from '../../contexts/EncontroContext';
@@ -51,6 +51,7 @@ export function PedidosCamisetasPage() {
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('busca') || '');
   const debouncedSearch = useDebounce(searchTerm, 400);
   const [showAllTeams, setShowAllTeams] = useState(false);
+  const [separationRequest, setSeparationRequest] = useState<{ origin: CamisetaSeparationOrigin; nonce: number } | null>(null);
 
   // Estados para Novo Pedido
   const [isAddingOrder, setIsAddingOrder] = useState(false);
@@ -197,6 +198,23 @@ export function PedidosCamisetasPage() {
     proofReference: pedido.comprovante_url,
   })), [intencoesDetalhadas]);
 
+  // Intenções de compra registradas pelos encontristas na visitação.
+  const totalEncontristas = useMemo(() => {
+    const pessoas = new Set(intencoesDetalhadas.map(intencao => intencao.visita_id));
+    return intencoesDetalhadas.reduce((acc, intencao) => ({
+      ...acc,
+      camisetas: acc.camisetas + intencao.quantidade,
+      pagas: acc.pagas + (intencao.pago ? intencao.quantidade : 0),
+    }), { camisetas: 0, pagas: 0, pessoas: pessoas.size });
+  }, [intencoesDetalhadas]);
+  const temIntencoes = intencoesDetalhadas.length > 0;
+  // No celular a grade mostra só os 5 primeiros cartões: "Todas", "Encontristas" e as primeiras equipes.
+  const cartoesFixos = temIntencoes ? 2 : 1;
+  const abrirIntencoesEncontristas = () => setSeparationRequest(current => ({
+    origin: 'encontristas',
+    nonce: (current?.nonce ?? 0) + 1,
+  }));
+
   const handleCopySummary = () => {
     setIsActionsMenuOpen(false);
     const text = montarResumoCamisetas(teamSeparationItems, encounteredSeparationItems, encontroData?.nome);
@@ -282,7 +300,7 @@ export function PedidosCamisetasPage() {
               <Shirt size={22} aria-hidden="true" />
               Pedidos de camisetas
             </h1>
-            <p className="pedidos-camisetas__subtitle">Pedidos feitos pelos integrantes das equipes neste encontro.</p>
+            <p className="pedidos-camisetas__subtitle">Pedidos das equipes e intenções de compra dos encontristas neste encontro.</p>
           </div>
         </div>
 
@@ -336,13 +354,14 @@ export function PedidosCamisetasPage() {
           teamItems={teamSeparationItems}
           encounteredItems={encounteredSeparationItems}
           loading={loading}
+          openRequest={separationRequest}
         />
 
         {/* Resumo por equipe */}
-        {!loading && equipesComPedidos.length > 0 && (
+        {!loading && (equipesComPedidos.length > 0 || temIntencoes) && (
           <section className="pedidos-camisetas__teams" aria-labelledby="pedidos-camisetas-teams-title">
             <div className="pedidos-camisetas__teams-head">
-              <h2 id="pedidos-camisetas-teams-title">Resumo por equipe</h2>
+              <h2 id="pedidos-camisetas-teams-title">Resumo por origem</h2>
               <span>Clique para filtrar a lista</span>
             </div>
             <div className={`pedidos-camisetas__team-grid${showAllTeams ? '' : ' is-collapsed'}`}>
@@ -352,12 +371,29 @@ export function PedidosCamisetasPage() {
                 onClick={() => setSelectedEquipeId('all')}
                 aria-pressed={selectedEquipeId === 'all'}
               >
-                <strong className="pedidos-camisetas__team-name">Todas</strong>
+                <strong className="pedidos-camisetas__team-name">Todas as equipes</strong>
                 <span className="pedidos-camisetas__team-count">{totalGeral.camisetas} <small>camisetas</small></span>
                 <small className="pedidos-camisetas__team-meta">
                   {pluralizar(totalGeral.pessoas, 'pessoa', 'pessoas')} · <span>{formatarValor(totalGeral.valor)}</span>
                 </small>
               </button>
+
+              {temIntencoes && (
+                <button
+                  type="button"
+                  className="pedidos-camisetas__team pedidos-camisetas__team--encontristas"
+                  onClick={abrirIntencoesEncontristas}
+                  title="Ver as intenções dos encontristas por dupla de visitação"
+                >
+                  <strong className="pedidos-camisetas__team-name">
+                    <UserRound size={13} aria-hidden="true" /> Encontristas
+                  </strong>
+                  <span className="pedidos-camisetas__team-count">{totalEncontristas.camisetas} <small>{totalEncontristas.camisetas === 1 ? 'intenção' : 'intenções'}</small></span>
+                  <small className="pedidos-camisetas__team-meta">
+                    {pluralizar(totalEncontristas.pessoas, 'pessoa', 'pessoas')} · <span>{pluralizar(totalEncontristas.pagas, 'paga', 'pagas')} · {pluralizar(totalEncontristas.camisetas - totalEncontristas.pagas, 'pendente', 'pendentes')}</span>
+                  </small>
+                </button>
+              )}
 
               {equipesComPedidos.map(r => {
                 const comprovantes = comprovantesDaEquipe(r);
@@ -393,7 +429,7 @@ export function PedidosCamisetasPage() {
                 );
               })}
 
-              {equipesComPedidos.length > 4 && (
+              {equipesComPedidos.length + cartoesFixos > 5 && (
                 <button
                   type="button"
                   className="pedidos-camisetas__team pedidos-camisetas__team--toggle"
@@ -410,6 +446,14 @@ export function PedidosCamisetasPage() {
 
         {/* Listagem */}
         <section className="pedidos-camisetas__list" aria-label="Pedidos por pessoa">
+          <div className="pedidos-camisetas__list-head">
+            <h2>Pedidos das equipes</h2>
+            {temIntencoes && (
+              <button type="button" className="btn-text" onClick={abrirIntencoesEncontristas}>
+                Ver intenções dos encontristas ({totalEncontristas.camisetas})
+              </button>
+            )}
+          </div>
           <div className="pedidos-camisetas__views" role="tablist" aria-label="Situação do pagamento">
             {PAGAMENTO_VIEWS.map(option => (
               <button
