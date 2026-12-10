@@ -637,8 +637,9 @@ button.taxas-page__team:focus:not(:focus-visible) {
 
 .taxas-page__row-actions {
   grid-area: actions;
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  /* Resumo e Confirmar/Estornar sempre com a mesma largura. */
+  grid-template-columns: repeat(2, 11rem);
   gap: 0.4rem;
 }
 
@@ -651,10 +652,6 @@ button.taxas-page__team:focus:not(:focus-visible) {
   padding: 0.35rem 0.8rem;
   font-size: 0.8rem;
   white-space: nowrap;
-}
-
-.taxas-page__toggle {
-  min-width: 10.5rem;
 }
 
 @media (max-width: 900px) {
@@ -674,9 +671,8 @@ button.taxas-page__team:focus:not(:focus-visible) {
     row-gap: 0.6rem;
   }
 
-  .taxas-page__row-actions > * {
-    flex: 1 1 0;
-    min-width: 0;
+  .taxas-page__row-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -767,11 +763,14 @@ button.taxas-page__team:focus:not(:focus-visible) {
     flex: 1 1 auto;
   }
 
-  .taxas-page__row-actions > .taxas-page__summary {
-    flex: 0 0 auto;
+  .taxas-page__row-actions > button {
+    padding-inline: 0.5rem;
   }
+}
 
-  .taxas-page__toggle {
-    min-width: 0;
+/* Em telas muito estreitas o botão vira só "Confirmar" para caber ao lado de "Resumo". */
+@media (max-width: 400px) {
+  .taxas-page__toggle-extra {
+    display: none;
   }
 }

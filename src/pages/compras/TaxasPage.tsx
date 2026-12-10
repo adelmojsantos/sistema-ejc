@@ -410,7 +410,7 @@ export function TaxasPage() {
                       disabled={isUpdating}
                       onClick={() => (pago ? setEstornoTarget(p) : actions.togglePagamento(p.id, false))}
                     >
-                      {isUpdating ? <Loader className="animate-spin" size={15} /> : pago ? 'Estornar' : 'Confirmar pagamento'}
+                      {isUpdating ? <Loader className="animate-spin" size={15} /> : pago ? 'Estornar' : <>Confirmar<span className="taxas-page__toggle-extra"> pagamento</span></>}
                     </button>
                   </div>
                 </li>
