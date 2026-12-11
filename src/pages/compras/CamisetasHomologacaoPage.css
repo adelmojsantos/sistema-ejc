@@ -666,8 +666,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.75rem;
-  width: min(760px, calc(100vw - 1.5rem));
-  max-width: min(760px, calc(100vw - 1.5rem));
+  width: fit-content;
+  min-width: min(520px, calc(100vw - 1.5rem));
+  max-width: min(1200px, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 2rem);
   padding: 1rem 1.1rem 1.1rem !important; /* .modal-content global zera o padding com !important */
   overflow: hidden;
@@ -730,7 +731,7 @@
 
 .camisetas-qtd__table th,
 .camisetas-qtd__table td {
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem 0.55rem;
   border-bottom: 1px solid var(--border-color);
   text-align: center;
   white-space: nowrap;
@@ -781,7 +782,16 @@
 }
 
 .camisetas-qtd__table .camisetas-qtd__sum {
+  position: sticky;
+  right: 0;
   background: var(--secondary-bg);
+  box-shadow: inset 1px 0 0 var(--border-color);
+}
+
+.camisetas-qtd__table thead th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
 }
 
 .camisetas-qtd__table tfoot th,
