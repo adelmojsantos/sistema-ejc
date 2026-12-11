@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, CreditCard, Shirt, Settings, Warehouse, CircleDollarSign } from 'lucide-react';
+import { ShoppingBag, CreditCard, Shirt, Settings, Warehouse, CircleDollarSign, FlaskConical } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { HubCard } from '../../components/ui/HubCard';
 import { useAuth } from '../../hooks/useAuth';
@@ -61,6 +61,16 @@ const CATEGORIES: ComprasCategory[] = [
     description: 'Listagem geral, por equipe e resumo consolidado.',
     icon: <Shirt size={34} />,
     color: '#3b82f6',
+    available: true,
+    permissions: SHIRT_ROUTE_PERMISSIONS
+  },
+  {
+    id: 'camisetas-nova',
+    path: '/compras/camisetas-nova',
+    label: 'Camisetas: pedido x pago (em homologação)',
+    description: 'Tela nova, somente leitura: equipes e encontristas separados, com o que já foi pago.',
+    icon: <FlaskConical size={34} />,
+    color: '#0ea5e9',
     available: true,
     permissions: SHIRT_ROUTE_PERMISSIONS
   },

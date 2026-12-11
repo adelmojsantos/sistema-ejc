@@ -108,6 +108,7 @@ const LabelGeneratorPage = lazyNamed(() => import('./pages/secretaria/LabelGener
 const ComprasPage = lazyNamed(() => import('./pages/compras/ComprasPage'), 'ComprasPage');
 const TaxasPage = lazyNamed(() => import('./pages/compras/TaxasPage'), 'TaxasPage');
 const PedidosCamisetasPage = lazyNamed(() => import('./pages/compras/PedidosCamisetasPage'), 'PedidosCamisetasPage');
+const CamisetasHomologacaoPage = lazyNamed(() => import('./pages/compras/CamisetasHomologacaoPage'), 'CamisetasHomologacaoPage');
 const ConfiguracaoCamisetasPage = lazyNamed(() => import('./pages/compras/ConfiguracaoCamisetasPage'), 'ConfiguracaoCamisetasPage');
 const AlmoxarifadoPage = lazyNamed(() => import('./pages/compras/AlmoxarifadoPage'), 'AlmoxarifadoPage');
 const AlmoxarifadoItensPage = lazyNamed(() => import('./pages/compras/AlmoxarifadoItensPage'), 'AlmoxarifadoItensPage');
@@ -610,6 +611,7 @@ function AnimatedRoutes() {
             }>
               <Route path="taxas" element={<PageTransition><TaxasPage /></PageTransition>} />
               <Route path="camisetas" element={<PageTransition><PedidosCamisetasPage /></PageTransition>} />
+              <Route path="camisetas-nova" element={<PageTransition><CamisetasHomologacaoPage /></PageTransition>} />
               <Route path="configuracao" element={<PageTransition><ConfiguracaoCamisetasPage /></PageTransition>} />
             </Route>
           </Route>
