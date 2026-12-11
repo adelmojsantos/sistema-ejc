@@ -303,19 +303,27 @@ export function CamisetasHomologacaoPage() {
         </div>
       ) : (
         <>
-          <section className="camisetas-hml__total" aria-labelledby="camisetas-hml-total-title">
-            <div className="camisetas-hml__head">
-              <div>
-                <h2 id="camisetas-hml-total-title">Total</h2>
-                <small>{plural(resumoTotal.pessoas, 'pessoa', 'pessoas')} · equipes e encontristas</small>
-              </div>
-              <button type="button" className="camisetas-hml__qtd-btn" onClick={() => abrirQuantitativo('Total', pessoas, true)}>
-                <LayoutGrid size={15} aria-hidden="true" /> Quantitativo
-              </button>
-            </div>
-            <div className="camisetas-hml__total-body">
+          <section className={`camisetas-hml__total${publicoView === 'todos' ? ' is-active' : ''}`} aria-label="Total">
+            <button
+              type="button"
+              className="camisetas-hml__card-main camisetas-hml__total-main"
+              onClick={() => updateParam('publico', null)}
+              aria-pressed={publicoView === 'todos'}
+            >
+              <span className="camisetas-hml__head">
+                <span>
+                  <strong className="camisetas-hml__total-title">Total</strong>
+                  <small>{plural(resumoTotal.pessoas, 'pessoa', 'pessoas')} · equipes e encontristas</small>
+                </span>
+                <span className={`camisetas-hml__filter-tag${publicoView === 'todos' ? ' is-on' : ''}`}>
+                  {publicoView === 'todos' ? <><Check size={12} aria-hidden="true" /> Mostrando todos</> : 'Mostrar todos'}
+                </span>
+              </span>
               <ResumoValores resumo={resumoTotal} />
-            </div>
+            </button>
+            <button type="button" className="camisetas-hml__qtd-btn is-card" onClick={() => abrirQuantitativo('Total', pessoas, true)}>
+              <LayoutGrid size={15} aria-hidden="true" /> Quantitativo
+            </button>
           </section>
 
           <section className="camisetas-hml__cards" aria-label="Equipes e encontristas. Toque para filtrar a lista">
