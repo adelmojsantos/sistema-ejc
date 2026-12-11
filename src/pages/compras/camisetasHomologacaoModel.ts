@@ -17,9 +17,9 @@ export type SituacaoView = 'todas' | Situacao;
 export type VisaoView = 'pessoas' | 'quantitativo';
 
 export const PUBLICO_VIEWS: Array<{ id: PublicoView; label: string }> = [
+  { id: 'todos', label: 'Total' },
   { id: 'equipes', label: 'Equipes' },
   { id: 'encontristas', label: 'Encontristas' },
-  { id: 'todos', label: 'Todos' },
 ];
 
 export const SITUACAO_VIEWS: Array<{ id: SituacaoView; label: string }> = [
@@ -111,7 +111,7 @@ export interface PrazosPagamento {
 }
 
 export function parsePublicoView(value: string | null): PublicoView {
-  return value === 'encontristas' || value === 'todos' ? value : 'equipes';
+  return value === 'equipes' || value === 'encontristas' ? value : 'todos';
 }
 
 export function parseSituacaoView(value: string | null): SituacaoView {

@@ -77,41 +77,6 @@
   font-weight: 700;
 }
 
-/* Abas de público (segmentado) */
-.camisetas-hml__tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--surface-1);
-}
-
-.camisetas-hml__tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.6rem;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted-text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.camisetas-hml__tab:hover {
-  color: var(--primary-color);
-}
-
-.camisetas-hml__tab.is-active {
-  background: var(--primary-color);
-  color: #fff;
-}
-
 .camisetas-hml__count {
   min-width: 1.6rem;
   padding: 0.05rem 0.45rem;
@@ -122,87 +87,142 @@
   text-align: center;
 }
 
-.camisetas-hml__tab.is-active .camisetas-hml__count,
 .camisetas-hml__chip.is-active .camisetas-hml__count {
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
 }
 
-/* Cartões pedido x pago */
-.camisetas-hml__kpis {
+/* Painel: Total, Equipes e Encontristas (clique filtra) */
+.camisetas-hml__dash {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
-.camisetas-hml__kpi {
+.camisetas-hml__card {
+  --card-accent: var(--primary-color);
   display: grid;
-  gap: 0.15rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--border-color);
-  border-left: 4px solid var(--primary-color);
-  border-radius: 12px;
-  background: var(--card-bg);
+  align-content: start;
+  justify-content: stretch;
+  gap: 0.5rem;
   min-width: 0;
+  padding: 0.85rem 0.95rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--card-accent);
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
 
-.camisetas-hml__kpi small {
+.camisetas-hml__card.is-equipes {
+  --card-accent: #6366f1;
+}
+
+.camisetas-hml__card.is-encontristas {
+  --card-accent: #0ea5e9;
+}
+
+.camisetas-hml__card:hover {
+  border-color: var(--card-accent);
+  background: var(--card-bg);
+  color: var(--text-color);
+  transform: none;
+}
+
+.camisetas-hml__card.is-active {
+  border-color: var(--card-accent);
+  box-shadow: 0 0 0 2px var(--card-accent);
+}
+
+.camisetas-hml__dash .camisetas-hml__card:not(.is-active) {
+  opacity: 0.75;
+}
+
+.camisetas-hml__card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.camisetas-hml__card-head strong {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--card-accent);
+}
+
+.camisetas-hml__card-head small {
   font-size: 0.75rem;
+  color: var(--muted-text);
+}
+
+.camisetas-hml__card-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.camisetas-hml__card-row > small {
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--muted-text);
 }
 
-.camisetas-hml__kpi strong {
-  font-size: 1.3rem;
-  font-weight: 800;
+.camisetas-hml__card-qty {
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.camisetas-hml__kpi span {
-  font-size: 0.78rem;
+.camisetas-hml__card-qty small {
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--muted-text);
 }
 
-.camisetas-hml__kpi.is-paid {
-  border-left-color: var(--success-text);
+.camisetas-hml__card-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
-.camisetas-hml__kpi.is-pending {
-  border-left-color: #d97706;
+.camisetas-hml__card-row.is-paid .camisetas-hml__card-value,
+.camisetas-hml__card-row.is-paid .camisetas-hml__card-qty {
+  color: var(--success-text);
 }
 
-.camisetas-hml__kpi.is-late {
-  border-left-color: var(--danger-text);
-}
-
-.camisetas-hml__kpi.is-late strong {
-  color: var(--danger-text);
-}
-
-.camisetas-hml__progress {
-  grid-column: 1 / -1;
-  position: relative;
-  height: 1.4rem;
+.camisetas-hml__card-bar {
+  display: block;
+  height: 0.4rem;
   border-radius: 999px;
   background: var(--secondary-bg);
   overflow: hidden;
 }
 
-.camisetas-hml__progress > div {
+.camisetas-hml__card-bar > span {
+  display: block;
   height: 100%;
-  background: var(--success-bg);
-  border-right: 2px solid var(--success-text);
-  transition: width 0.3s;
+  border-radius: inherit;
+  background: var(--success-text);
 }
 
-.camisetas-hml__progress span {
-  position: absolute;
-  inset: 0;
+.camisetas-hml__card-foot {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.75rem;
+  color: var(--muted-text);
+}
+
+.camisetas-hml__card-foot .has-balance {
+  color: #b45309;
   font-weight: 700;
 }
 
@@ -452,16 +472,6 @@
   overflow-wrap: anywhere;
 }
 
-.camisetas-hml__deadline {
-  justify-self: start;
-  padding: 0.05rem 0.45rem;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--muted-text);
-}
-
 .camisetas-hml__items {
   display: flex;
   flex-wrap: wrap;
@@ -588,8 +598,17 @@
 
 /* Responsivo */
 @media (max-width: 900px) {
-  .camisetas-hml__kpis {
+  .camisetas-hml__dash {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .camisetas-hml__card.is-todos {
+    grid-column: 1 / -1;
+  }
+
+  .camisetas-hml__card:not(.is-todos) .camisetas-hml__card-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
   }
 
   .camisetas-hml__group-head {
@@ -626,13 +645,26 @@
 }
 
 @media (max-width: 560px) {
-  .camisetas-hml__kpi strong {
-    font-size: 1.1rem;
+  .camisetas-hml__dash {
+    gap: 0.5rem;
   }
 
-  .camisetas-hml__tab {
-    font-size: 0.85rem;
-    gap: 0.3rem;
+  .camisetas-hml__card {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .camisetas-hml__card:not(.is-todos) .camisetas-hml__card-value {
+    font-size: 0.95rem;
+  }
+
+  .camisetas-hml__card:not(.is-todos) .camisetas-hml__card-foot {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .camisetas-hml__card:not(.is-todos) .camisetas-hml__card-head {
+    flex-direction: column;
+    gap: 0;
   }
 
   .camisetas-hml__money {

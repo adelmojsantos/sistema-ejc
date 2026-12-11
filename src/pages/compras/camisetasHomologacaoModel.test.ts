@@ -130,8 +130,8 @@ describe('camisetasHomologacaoModel', () => {
     expect(quantitativo).toMatchObject({ pedido: 4, pago: 1 });
   });
 
-  it('público padrão é Equipes', () => {
-    expect(parsePublicoView(null)).toBe('equipes');
-    expect(parsePublicoView('todos')).toBe('todos');
+  it('público padrão é o Total (todos)', () => {
+    expect(parsePublicoView(null)).toBe('todos');
+    expect(parsePublicoView('equipes')).toBe('equipes');
   });
 });

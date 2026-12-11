@@ -14,7 +14,6 @@ import {
   filtrarPorBusca,
   filtrarPorPublico,
   filtrarPorSituacao,
-  formatarData,
   formatarMoeda,
   hojeISO,
   montarQuantitativo,
@@ -117,7 +116,7 @@ export function CamisetasHomologacaoPage() {
     }, { replace: true });
   }, [setSearchParams]);
 
-  const setPublico = (view: PublicoView) => updateParam('publico', view === 'equipes' ? null : view);
+  const setPublico = (view: PublicoView) => updateParam('publico', view === 'todos' ? null : view);
   const setSituacao = (view: SituacaoView) => updateParam('situacao', view === 'todas' ? null : view);
   const setVisao = (view: VisaoView) => updateParam('visao', view === 'pessoas' ? null : view);
   const changeBusca = (value: string) => {
@@ -139,16 +138,12 @@ export function CamisetasHomologacaoPage() {
     pedidos, intencoes, modelos, comprovantesPorEquipe, prazos, hoje: hojeISO(),
   }), [pedidos, intencoes, modelos, comprovantesPorEquipe, prazos]);
 
-  const contagemPublico = useMemo(() => ({
-    equipes: filtrarPorPublico(pessoas, 'equipes').length,
-    encontristas: filtrarPorPublico(pessoas, 'encontristas').length,
-    todos: pessoas.length,
-  }), [pessoas]);
-
   const doPublico = useMemo(() => filtrarPorPublico(pessoas, publicoView), [pessoas, publicoView]);
-  const resumo = useMemo(() => resumir(doPublico), [doPublico]);
-  const resumoEquipes = useMemo(() => resumir(filtrarPorPublico(pessoas, 'equipes')), [pessoas]);
-  const resumoEncontristas = useMemo(() => resumir(filtrarPorPublico(pessoas, 'encontristas')), [pessoas]);
+  const resumosPorPublico = useMemo(() => ({
+    todos: resumir(pessoas),
+    equipes: resumir(filtrarPorPublico(pessoas, 'equipes')),
+    encontristas: resumir(filtrarPorPublico(pessoas, 'encontristas')),
+  }), [pessoas]);
 
   const buscadas = useMemo(() => filtrarPorBusca(doPublico, buscaDebounced), [doPublico, buscaDebounced]);
   const contagemSituacao = useMemo(() => contarPorSituacao(buscadas), [buscadas]);
@@ -162,9 +157,6 @@ export function CamisetasHomologacaoPage() {
     else next.add(key);
     return next;
   });
-
-  const pctPago = percentual(resumo.valorPago, resumo.valorPedido);
-  const pctCamisetasPagas = percentual(resumo.camisetasPagas, resumo.camisetas);
 
   const renderGrupo = (grupo: CamisetaGrupo) => {
     const aberto = forcarAbertos || abertos.has(grupo.key);
@@ -213,9 +205,6 @@ export function CamisetasHomologacaoPage() {
               <li key={pessoa.key} className="camisetas-hml__person">
                 <div className="camisetas-hml__person-id">
                   <strong>{pessoa.pessoaNome}</strong>
-                  {pessoa.publico === 'encontrista' && prazos.encontrista && pessoa.situacao !== 'pago' && (
-                    <span className="camisetas-hml__deadline">Prazo: dia do encontro</span>
-                  )}
                 </div>
                 <ul className="camisetas-hml__items" aria-label={`Camisetas de ${pessoa.pessoaNome}`}>
                   {pessoa.itens.map(item => (
@@ -264,22 +253,6 @@ export function CamisetasHomologacaoPage() {
         </span>
       </div>
 
-      <div className="camisetas-hml__tabs" role="tablist" aria-label="Público">
-        {PUBLICO_VIEWS.map(option => (
-          <button
-            key={option.id}
-            type="button"
-            role="tab"
-            aria-selected={publicoView === option.id}
-            className={`camisetas-hml__tab${publicoView === option.id ? ' is-active' : ''}`}
-            onClick={() => setPublico(option.id)}
-          >
-            {option.label}
-            <span className="camisetas-hml__count">{contagemPublico[option.id]}</span>
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <div className="camisetas-hml__loading"><Loader className="animate-spin" size={24} /></div>
       ) : loadError ? (
@@ -289,39 +262,41 @@ export function CamisetasHomologacaoPage() {
         </div>
       ) : (
         <>
-          <section className="camisetas-hml__kpis" aria-label="Pedido x pago">
-            <article className="camisetas-hml__kpi">
-              <small>Pedido</small>
-              <strong>{formatarMoeda(resumo.valorPedido)}</strong>
-              <span>{plural(resumo.camisetas, 'camiseta', 'camisetas')} · {plural(resumo.pessoas, 'pessoa', 'pessoas')}</span>
-            </article>
-            <article className="camisetas-hml__kpi is-paid">
-              <small>Pago</small>
-              <strong>{formatarMoeda(resumo.valorPago)}</strong>
-              <span>{pctPago}% do valor · {resumo.camisetasPagas} {resumo.camisetasPagas === 1 ? 'camiseta paga' : 'camisetas pagas'}</span>
-            </article>
-            <article className="camisetas-hml__kpi is-pending">
-              <small>A receber</small>
-              <strong>{formatarMoeda(resumo.saldo)}</strong>
-              {publicoView === 'todos' ? (
-                <span>Equipes {formatarMoeda(resumoEquipes.saldo)} · Encontristas {formatarMoeda(resumoEncontristas.saldo)}</span>
-              ) : (
-                <span>{plural(resumo.pessoasComSaldo, 'pessoa com saldo', 'pessoas com saldo')}</span>
-              )}
-            </article>
-            <article className={`camisetas-hml__kpi${resumo.pessoasAtrasadas > 0 ? ' is-late' : ''}`}>
-              <small>Atrasados</small>
-              <strong>{resumo.pessoasAtrasadas}</strong>
-              <span>
-                {publicoView === 'equipes'
-                  ? 'Equipes ainda sem data limite cadastrada'
-                  : prazos.encontrista ? `Encontristas: prazo até ${formatarData(prazos.encontrista)}` : 'Encontro sem data cadastrada'}
-              </span>
-            </article>
-            <div className="camisetas-hml__progress" aria-label={`${pctCamisetasPagas}% das camisetas pagas`}>
-              <div style={{ width: `${pctCamisetasPagas}%` }} />
-              <span>{pctCamisetasPagas}% das camisetas pagas</span>
-            </div>
+          <section className="camisetas-hml__dash" aria-label="Resumo pedido x pago. Clique para filtrar">
+            {PUBLICO_VIEWS.map(option => {
+              const r = resumosPorPublico[option.id];
+              const pct = percentual(r.camisetasPagas, r.camisetas);
+              const ativo = publicoView === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`camisetas-hml__card is-${option.id}${ativo ? ' is-active' : ''}`}
+                  onClick={() => setPublico(option.id)}
+                  aria-pressed={ativo}
+                >
+                  <span className="camisetas-hml__card-head">
+                    <strong>{option.label}</strong>
+                    <small>{plural(r.pessoas, 'pessoa', 'pessoas')}</small>
+                  </span>
+                  <span className="camisetas-hml__card-row">
+                    <small>Pedido</small>
+                    <span className="camisetas-hml__card-qty">{r.camisetas} <small>{r.camisetas === 1 ? 'camiseta' : 'camisetas'}</small></span>
+                    <span className="camisetas-hml__card-value">{formatarMoeda(r.valorPedido)}</span>
+                  </span>
+                  <span className="camisetas-hml__card-row is-paid">
+                    <small>Pago</small>
+                    <span className="camisetas-hml__card-qty">{r.camisetasPagas} <small>{r.camisetasPagas === 1 ? 'camiseta' : 'camisetas'}</small></span>
+                    <span className="camisetas-hml__card-value">{formatarMoeda(r.valorPago)}</span>
+                  </span>
+                  <span className="camisetas-hml__card-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                  <span className="camisetas-hml__card-foot">
+                    <span>{pct}% pago</span>
+                    <span className={r.saldo > 0 ? 'has-balance' : ''}>Falta {formatarMoeda(r.saldo)}</span>
+                  </span>
+                </button>
+              );
+            })}
           </section>
 
           <div className="camisetas-hml__visao" role="tablist" aria-label="Visão">
