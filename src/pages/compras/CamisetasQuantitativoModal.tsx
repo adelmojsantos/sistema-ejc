@@ -74,21 +74,16 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
   }, [onClose]);
 
   const renderTamanhos = (itens: Bloco['porTamanho']) => (
-    <ul className="camisetas-qtd__sizes">
+    <ul className={`camisetas-qtd__sizes${mostrarOrigem ? ' has-origin' : ''}`}>
       {itens.map(item => (
         <li key={item.tamanho} className="camisetas-qtd__size">
           <span className="camisetas-qtd__size-label">{item.tamanho}</span>
           <strong>{item.qtd}</strong>
           {mostrarOrigem && (
-            <>
-              <span className="camisetas-qtd__split" aria-hidden="true">
-                <span className="is-equipes" style={{ flexGrow: item.equipes }} />
-                <span className="is-encontristas" style={{ flexGrow: item.encontristas }} />
-              </span>
-              <small className="camisetas-qtd__split-text" aria-label={`${item.equipes} de equipes e ${item.encontristas} de encontristas`}>
-                <span className="is-equipes">{item.equipes}</span> · <span className="is-encontristas">{item.encontristas}</span>
-              </small>
-            </>
+            <span className="camisetas-qtd__origin-lines">
+              <small className="is-encontristas">Encontristas: <b>{item.encontristas}</b></small>
+              <small className="is-equipes">Equipes: <b>{item.equipes}</b></small>
+            </span>
           )}
         </li>
       ))}
@@ -109,7 +104,7 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
             <p>
               {plural(total.pedido)} pedidas
               {mostrarOrigem && (
-                <> · <span className="camisetas-qtd__legend is-equipes">Equipes {equipes.pedido}</span> · <span className="camisetas-qtd__legend is-encontristas">Encontristas {encontristas.pedido}</span></>
+                <> · <span className="camisetas-qtd__legend is-encontristas">Encontristas: {encontristas.pedido}</span> · <span className="camisetas-qtd__legend is-equipes">Equipes: {equipes.pedido}</span></>
               )}
             </p>
           </div>
@@ -129,7 +124,7 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
                     <h3>{bloco.nome}</h3>
                     <span>
                       {plural(bloco.total)}
-                      {mostrarOrigem && <small> · Eq. {bloco.equipes} · Enc. {bloco.encontristas}</small>}
+                      {mostrarOrigem && <small> · Encontristas: {bloco.encontristas} · Equipes: {bloco.equipes}</small>}
                     </span>
                   </header>
                   {renderTamanhos(bloco.porTamanho)}
