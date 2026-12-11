@@ -8,6 +8,7 @@ import {
   filtrarPorBusca,
   filtrarPorPublico,
   montarQuantitativo,
+  paraItensSeparacao,
   parsePublicoView,
   prazoVencido,
   prazosDoEncontro,
@@ -133,5 +134,12 @@ describe('camisetasHomologacaoModel', () => {
   it('público padrão é o Total (todos)', () => {
     expect(parsePublicoView(null)).toBe('todos');
     expect(parsePublicoView('equipes')).toBe('equipes');
+  });
+
+  it('converte para o formato do resumo e da exportação, separando os públicos', () => {
+    const { equipes, encontristas } = paraItensSeparacao(unificar([pedido({ pago_camiseta: true })], [intencao({})]));
+    expect(equipes).toMatchObject([{ personName: 'Ana', groupName: 'Cozinha', paid: true, quantity: 1 }]);
+    expect(encontristas).toMatchObject([{ personName: 'Bruno', groupName: 'Dupla 1', paid: false }]);
+    expect(unificar([pedido({})], [intencao({})]).flatMap(p => p.itens.map(i => i.origem)).sort()).toEqual(['intencao', 'pedido']);
   });
 });

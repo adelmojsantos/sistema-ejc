@@ -1,13 +1,17 @@
-import { AlertTriangle, Check, CheckCircle, ChevronDown, ChevronLeft, Clock3, FileText, FlaskConical, LayoutGrid, Loader, RotateCcw, Search, Shirt, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, CheckCircle, ChevronDown, ChevronLeft, Clock3, Copy, Download, FileText, FlaskConical, LayoutGrid, Loader, MoreHorizontal, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PaymentProofGalleryModal } from '../../components/compras/PaymentProofGalleryModal';
 import { useEncontros } from '../../contexts/EncontroContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { camisetaService } from '../../services/camisetaService';
 import { comprasService, type IntencaoCamisetaDetalhe, type PedidoDetalhadoCamiseta } from '../../services/comprasService';
+import { equipeService } from '../../services/equipeService';
 import type { CamisetaModelo, CamisetaTamanho } from '../../types/camiseta';
+import type { Equipe } from '../../types/equipe';
+import { exportarSeparacaoExcel, montarResumoCamisetas } from './pedidosCamisetasExport';
 import {
   agruparPorGrupo,
   contarPorSituacao,
@@ -16,6 +20,7 @@ import {
   filtrarPorSituacao,
   formatarMoeda,
   hojeISO,
+  paraItensSeparacao,
   parsePublicoView,
   parseSituacaoView,
   percentual,
@@ -25,12 +30,14 @@ import {
   SITUACAO_VIEWS,
   unificarPessoas,
   type CamisetaGrupo,
+  type CamisetaItem,
   type CamisetaPessoa,
   type PublicoView,
   type ResumoPublico,
   type Situacao,
   type SituacaoView,
 } from './camisetasHomologacaoModel';
+import { CamisetasNovoPedidoModal } from './CamisetasNovoPedidoModal';
 import { CamisetasQuantitativoModal } from './CamisetasQuantitativoModal';
 import './CamisetasHomologacaoPage.css';
 
@@ -97,40 +104,67 @@ export function CamisetasHomologacaoPage() {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [proofGallery, setProofGallery] = useState<{ nome: string; urls: string[] } | null>(null);
   const [quantitativoAberto, setQuantitativoAberto] = useState<QuantitativoAberto | null>(null);
+  const [equipes, setEquipes] = useState<Equipe[]>([]);
+  const [novoPedidoAberto, setNovoPedidoAberto] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [removerAlvo, setRemoverAlvo] = useState<{ item: CamisetaItem; pessoaNome: string } | null>(null);
+  const [removendo, setRemovendo] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
 
   const publicoView = parsePublicoView(searchParams.get('publico'));
   const situacaoView = parseSituacaoView(searchParams.get('situacao'));
   const [busca, setBusca] = useState(() => searchParams.get('busca') || '');
   const buscaDebounced = useDebounce(busca, 300);
 
-  const loadData = useCallback(async () => {
+  // silent: recarrega mantendo a lista na tela (preserva rolagem e grupos abertos).
+  const loadData = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!encontroSelecionadoId) return;
-    setLoading(true);
-    setLoadError(false);
+    (silent ? setAtualizando : setLoading)(true);
+    if (!silent) setLoadError(false);
     try {
-      const [pedidosData, intencoesData, modelosData, tamanhosData, relatorioEquipes] = await Promise.all([
+      const [pedidosData, intencoesData, modelosData, tamanhosData, relatorioEquipes, equipesData] = await Promise.all([
         comprasService.listarPedidosDetalhados(encontroSelecionadoId),
         comprasService.listarDetalhesIntencoes(encontroSelecionadoId),
         camisetaService.listarModelos(encontroSelecionadoId),
         camisetaService.listarTamanhos(),
         comprasService.listarRelatorioCamisetasPorEquipe(encontroSelecionadoId),
+        equipeService.listar(),
       ]);
+      setEquipes(equipesData);
       setPedidos(pedidosData);
       setIntencoes(intencoesData);
       setModelos(modelosData);
       setTamanhos(tamanhosData);
       setComprovantesPorEquipe(new Map(relatorioEquipes.map(r => [r.equipe_id, r.comprovantes_camisetas_urls ?? []])));
     } catch {
-      setLoadError(true);
+      if (!silent) setLoadError(true);
       toast.error('Erro ao carregar os dados de camisetas.');
     } finally {
-      setLoading(false);
+      (silent ? setAtualizando : setLoading)(false);
     }
   }, [encontroSelecionadoId]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Fecha o menu "Mais ações" ao clicar fora ou pressionar Esc.
+  useEffect(() => {
+    if (!menuAberto) return;
+    const handlePointer = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuAberto(false);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuAberto(false);
+    };
+    document.addEventListener('mousedown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [menuAberto]);
 
   const updateParam = useCallback((key: string, value: string | null) => {
     setSearchParams(current => {
@@ -189,6 +223,42 @@ export function CamisetasHomologacaoPage() {
     setQuantitativoAberto({ titulo, pessoas: lista, mostrarOrigem })
   );
   const fecharQuantitativo = useCallback(() => setQuantitativoAberto(null), []);
+  const fecharNovoPedido = useCallback(() => setNovoPedidoAberto(false), []);
+
+  const copiarResumo = () => {
+    setMenuAberto(false);
+    const { equipes: itensEquipes, encontristas: itensEncontristas } = paraItensSeparacao(pessoas);
+    const texto = montarResumoCamisetas(itensEquipes, itensEncontristas, encontro?.nome);
+    if (!texto) {
+      toast.error('Não há dados para copiar.');
+      return;
+    }
+    navigator.clipboard.writeText(texto);
+    toast.success('Resumo copiado.');
+  };
+
+  const exportar = (somentePagos: boolean) => {
+    setMenuAberto(false);
+    const { equipes: itensEquipes, encontristas: itensEncontristas } = paraItensSeparacao(pessoas);
+    if (!exportarSeparacaoExcel(itensEquipes, itensEncontristas, somentePagos)) {
+      toast.error(somentePagos ? 'Não há camisetas pagas para exportar.' : 'Não há pedidos para exportar.');
+    }
+  };
+
+  const confirmarRemocao = async () => {
+    if (!removerAlvo) return;
+    setRemovendo(true);
+    try {
+      await camisetaService.excluirPedido(removerAlvo.item.id);
+      toast.success('Pedido removido.');
+      setRemoverAlvo(null);
+      loadData({ silent: true });
+    } catch {
+      toast.error('Erro ao remover o pedido.');
+    } finally {
+      setRemovendo(false);
+    }
+  };
 
   const renderGrupo = (grupo: CamisetaGrupo) => {
     const aberto = abertos.has(grupo.key);
@@ -251,6 +321,17 @@ export function CamisetasHomologacaoPage() {
                   {pessoa.itens.map(item => (
                     <li key={item.id} className={item.pago ? 'is-paid' : ''}>
                       {item.modeloNome} · {item.tamanho} <em>×{item.quantidade}</em>
+                      {item.origem === 'pedido' && (
+                        <button
+                          type="button"
+                          className="camisetas-hml__item-remove"
+                          onClick={() => setRemoverAlvo({ item, pessoaNome: pessoa.pessoaNome })}
+                          title="Remover"
+                          aria-label={`Remover ${item.modeloNome} ${item.tamanho} de ${pessoa.pessoaNome}`}
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -284,13 +365,45 @@ export function CamisetasHomologacaoPage() {
             <p className="camisetas-hml__subtitle">Pedidos das equipes e dos encontristas, separados, com o que já foi pago.</p>
           </div>
         </div>
+
+        <div className="camisetas-hml__actions">
+          <div className="camisetas-hml__menu-wrapper" ref={menuRef}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setMenuAberto(aberto => !aberto)}
+              disabled={loading}
+              aria-haspopup="menu"
+              aria-expanded={menuAberto}
+            >
+              <MoreHorizontal size={16} aria-hidden="true" /> Mais ações <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            {menuAberto && (
+              <div className="camisetas-hml__menu" role="menu">
+                <button type="button" role="menuitem" onClick={copiarResumo}>
+                  <Copy size={16} aria-hidden="true" /> Copiar resumo
+                </button>
+                <hr />
+                <button type="button" role="menuitem" onClick={() => exportar(false)}>
+                  <Download size={16} aria-hidden="true" /> Exportar todos os pedidos
+                </button>
+                <button type="button" role="menuitem" onClick={() => exportar(true)}>
+                  <Download size={16} aria-hidden="true" /> Exportar somente pagos
+                </button>
+              </div>
+            )}
+          </div>
+          <button type="button" className="btn-primary" onClick={() => setNovoPedidoAberto(true)} disabled={loading}>
+            <Plus size={16} aria-hidden="true" /> Novo pedido
+          </button>
+        </div>
       </header>
 
       <div className="camisetas-hml__notice" role="note">
         <FlaskConical size={16} aria-hidden="true" />
         <span>
-          Tela nova em homologação, somente leitura. Para incluir, remover ou exportar pedidos use a{' '}
-          <Link to="/compras/camisetas">tela atual de Pedidos de Camisetas</Link>.
+          Tela nova em homologação. A{' '}
+          <Link to="/compras/camisetas">tela atual de Pedidos de Camisetas</Link> continua disponível até a validação.
         </span>
       </div>
 
@@ -299,7 +412,7 @@ export function CamisetasHomologacaoPage() {
       ) : loadError ? (
         <div className="empty-state camisetas-hml__empty">
           Não foi possível carregar os dados.{' '}
-          <button type="button" className="btn-text" onClick={loadData}>Tentar novamente</button>
+          <button type="button" className="btn-text" onClick={() => loadData()}>Tentar novamente</button>
         </div>
       ) : (
         <>
@@ -416,7 +529,7 @@ export function CamisetasHomologacaoPage() {
                 {doPublico.length === 0 ? 'Nenhum pedido registrado.' : 'Nenhum pedido encontrado com esses filtros.'}
               </div>
             ) : (
-              <ul className="camisetas-hml__groups">
+              <ul className="camisetas-hml__groups" data-refreshing={atualizando}>
                 {grupos.map(renderGrupo)}
               </ul>
             )}
@@ -433,6 +546,33 @@ export function CamisetasHomologacaoPage() {
           onClose={fecharQuantitativo}
         />
       )}
+
+      {novoPedidoAberto && encontroSelecionadoId && (
+        <CamisetasNovoPedidoModal
+          encontroId={encontroSelecionadoId}
+          equipes={equipes}
+          modelos={modelos}
+          tamanhos={tamanhos}
+          onClose={fecharNovoPedido}
+          onSaved={() => {
+            setNovoPedidoAberto(false);
+            loadData({ silent: true });
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        isOpen={!!removerAlvo}
+        title="Remover pedido"
+        message={removerAlvo
+          ? `Remover ${removerAlvo.item.modeloNome} ${removerAlvo.item.tamanho} (×${removerAlvo.item.quantidade}) de ${removerAlvo.pessoaNome}? Esta ação não pode ser desfeita.`
+          : ''}
+        onConfirm={confirmarRemocao}
+        onCancel={() => setRemoverAlvo(null)}
+        confirmText="Remover"
+        isDestructive
+        isLoading={removendo}
+      />
 
       {proofGallery && (
         <PaymentProofGalleryModal

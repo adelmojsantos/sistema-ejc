@@ -1,3 +1,4 @@
+import type { CamisetaSeparationItem } from '../../components/compras/CamisetaSeparationPanel';
 import type { CamisetaModelo, CamisetaTamanho } from '../../types/camiseta';
 import type { IntencaoCamisetaDetalhe, PedidoDetalhadoCamiseta } from '../../services/comprasService';
 
@@ -38,6 +39,8 @@ export const SITUACAO_LABEL: Record<Situacao, string> = {
 
 export interface CamisetaItem {
   id: string;
+  /** pedido = camiseta_pedidos (pode ser removido aqui); intencao = visita_intencao_camiseta. */
+  origem: 'pedido' | 'intencao';
   modeloId: string;
   modeloNome: string;
   tamanho: string;
@@ -200,6 +203,7 @@ export function unificarPessoas(params: {
     };
     atual.itens.push({
       id: pedido.id,
+      origem: 'pedido',
       modeloId: pedido.modelo_id,
       modeloNome: pedido.camiseta_modelos?.nome || 'Modelo não identificado',
       tamanho: pedido.tamanho || 'Não informado',
@@ -223,6 +227,7 @@ export function unificarPessoas(params: {
     };
     atual.itens.push({
       id: intencao.id,
+      origem: 'intencao',
       modeloId: intencao.modelo_id,
       modeloNome: intencao.modelo_nome || 'Modelo não identificado',
       tamanho: intencao.tamanho || 'Não informado',
@@ -368,4 +373,24 @@ export function formatarData(iso: string | null): string {
   if (!iso) return '';
   const [ano, mes, dia] = iso.slice(0, 10).split('-');
   return `${dia}/${mes}/${ano}`;
+}
+
+/** Itens no formato usado pelo resumo e pela exportação da tela atual (reaproveitados aqui). */
+export function paraItensSeparacao(pessoas: CamisetaPessoa[]): { equipes: CamisetaSeparationItem[]; encontristas: CamisetaSeparationItem[] } {
+  const converter = (pessoa: CamisetaPessoa) => pessoa.itens.map<CamisetaSeparationItem>(item => ({
+    id: `${pessoa.publico}-${item.id}`,
+    groupKey: pessoa.grupoKey,
+    groupName: pessoa.grupoNome,
+    personName: pessoa.pessoaNome,
+    modelName: item.modeloNome,
+    size: item.tamanho,
+    quantity: item.quantidade,
+    paid: item.pago,
+    missingGroup: pessoa.grupoKey.endsWith('sem-equipe') || pessoa.grupoKey.endsWith('sem-dupla'),
+    proofReference: pessoa.publico === 'encontrista' ? pessoa.comprovantes[0] ?? null : null,
+  }));
+  return {
+    equipes: filtrarPorPublico(pessoas, 'equipes').flatMap(converter),
+    encontristas: filtrarPorPublico(pessoas, 'encontristas').flatMap(converter),
+  };
 }
