@@ -750,6 +750,7 @@
 .camisetas-qtd__table th[scope='row'] {
   position: sticky;
   left: 0;
+  z-index: 1;
   background: var(--card-bg);
   text-align: left;
   font-weight: 700;
@@ -792,6 +793,13 @@
   position: sticky;
   right: 0;
   z-index: 2;
+}
+
+/* Cabeçalho "Modelo" fixo à esquerda, como os nomes das linhas. */
+.camisetas-qtd__table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
 }
 
 .camisetas-qtd__table tfoot th,
