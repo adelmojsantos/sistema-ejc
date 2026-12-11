@@ -656,7 +656,7 @@
   text-align: center;
 }
 
-/* Modal do quantitativo */
+/* Modal do quantitativo: blocos por modelo, um quadro por tamanho (só pedido) */
 .camisetas-qtd__overlay {
   background-color: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(3px);
@@ -665,13 +665,16 @@
 .modal-content.camisetas-qtd {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.75rem;
-  width: fit-content;
-  min-width: min(520px, calc(100vw - 1.5rem));
-  max-width: min(1200px, calc(100vw - 1.5rem));
+  gap: 0.9rem;
+  width: min(720px, calc(100vw - 1.5rem));
+  max-width: min(720px, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 2rem);
   padding: 1rem 1.1rem 1.1rem !important; /* .modal-content global zera o padding com !important */
   overflow: hidden;
+}
+
+.camisetas-qtd button:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .camisetas-qtd__close {
@@ -695,10 +698,6 @@
   color: var(--primary-color);
 }
 
-.camisetas-qtd button:focus:not(:focus-visible) {
-  outline: none;
-}
-
 .camisetas-qtd__header {
   display: flex;
   justify-content: space-between;
@@ -713,109 +712,121 @@
 
 .camisetas-qtd__header p {
   margin: 0.2rem 0 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted-text);
 }
 
-.camisetas-qtd__scroll {
-  overflow: auto;
+.camisetas-qtd__legend {
+  font-weight: 700;
+}
+
+.camisetas-qtd .is-equipes {
+  --origem: #6366f1;
+}
+
+.camisetas-qtd .is-encontristas {
+  --origem: #0ea5e9;
+}
+
+.camisetas-qtd__legend,
+.camisetas-qtd__split-text span {
+  color: var(--origem);
+}
+
+.camisetas-qtd__body {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.camisetas-qtd__model {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 0.85rem 0.85rem;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 14px;
+  background: var(--surface-1);
 }
 
-.camisetas-qtd__table {
-  width: 100%;
-  border-collapse: collapse;
+.camisetas-qtd__model.is-sum {
+  background: var(--secondary-bg);
+}
+
+.camisetas-qtd__model header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.camisetas-qtd__model h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.camisetas-qtd__model header > span {
   font-size: 0.85rem;
+  font-weight: 700;
 }
 
-.camisetas-qtd__table th,
-.camisetas-qtd__table td {
-  padding: 0.5rem 0.55rem;
-  border-bottom: 1px solid var(--border-color);
-  text-align: center;
-  white-space: nowrap;
+.camisetas-qtd__model header small {
+  font-weight: 500;
+  color: var(--muted-text);
 }
 
-.camisetas-qtd__table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.camisetas-qtd__sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camisetas-qtd__size {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.4rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
   background: var(--card-bg);
+}
+
+.camisetas-qtd__size-label {
   font-size: 0.72rem;
-  color: var(--muted-text);
-  text-transform: uppercase;
-}
-
-.camisetas-qtd__table th[scope='row'] {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--card-bg);
-  text-align: left;
-  font-weight: 700;
-  text-transform: none;
-}
-
-.camisetas-qtd__origin th[scope='row'] {
-  padding-left: 1.4rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   color: var(--muted-text);
 }
 
-.camisetas-qtd__origin.is-equipes th[scope='row'] {
-  box-shadow: inset 3px 0 0 #6366f1;
+.camisetas-qtd__size strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
-.camisetas-qtd__origin.is-encontristas th[scope='row'] {
-  box-shadow: inset 3px 0 0 #0ea5e9;
-}
-
-.camisetas-qtd__origin td {
-  font-size: 0.78rem;
-  color: var(--muted-text);
-}
-
-.camisetas-qtd__table tbody.has-origin .camisetas-qtd__model th,
-.camisetas-qtd__table tbody.has-origin .camisetas-qtd__model td {
-  border-bottom-style: dashed;
-}
-
-.camisetas-qtd__table .camisetas-qtd__sum {
-  position: sticky;
-  right: 0;
+.camisetas-qtd__split {
+  display: flex;
+  width: 100%;
+  height: 0.3rem;
+  border-radius: 999px;
+  overflow: hidden;
   background: var(--secondary-bg);
-  box-shadow: inset 1px 0 0 var(--border-color);
 }
 
-.camisetas-qtd__table thead th:last-child {
-  position: sticky;
-  right: 0;
-  z-index: 2;
+.camisetas-qtd__split > span {
+  flex-basis: 0;
+  background: var(--origem);
 }
 
-/* Cabeçalho "Modelo" fixo à esquerda, como os nomes das linhas. */
-.camisetas-qtd__table thead th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 3;
-}
-
-.camisetas-qtd__table tfoot th,
-.camisetas-qtd__table tfoot td {
-  border-bottom: none;
-  background: var(--secondary-bg);
+.camisetas-qtd__split-text {
+  font-size: 0.7rem;
   font-weight: 700;
-}
-
-.camisetas-qtd__paid {
-  color: var(--success-text);
-  font-weight: 700;
-}
-
-.camisetas-qtd__slash,
-.camisetas-qtd__empty {
   color: var(--muted-text);
 }
 
@@ -910,12 +921,7 @@
     padding: 0.9rem 0.75rem !important;
   }
 
-  .camisetas-qtd__table th,
-  .camisetas-qtd__table td {
-    padding: 0.45rem 0.45rem;
-  }
-
-  .camisetas-qtd__origin th[scope='row'] {
-    padding-left: 0.9rem;
+  .camisetas-qtd__sizes {
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
   }
 }
