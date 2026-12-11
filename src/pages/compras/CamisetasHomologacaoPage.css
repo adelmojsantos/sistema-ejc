@@ -777,59 +777,103 @@
   color: var(--muted-text);
 }
 
-.camisetas-qtd__sizes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
-  gap: 0.45rem;
+.camisetas-qtd .is-total {
+  font-weight: 800;
+}
+
+.camisetas-qtd .is-pagas {
+  color: var(--success-text);
+  font-weight: 700;
+}
+
+.camisetas-qtd .is-pendentes {
+  color: var(--hml-balance, #d97706);
+  font-weight: 700;
+}
+
+.camisetas-qtd__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.camisetas-qtd__table th,
+.camisetas-qtd__table td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.camisetas-qtd__table thead th {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+
+.camisetas-qtd__table tbody th {
+  font-weight: 800;
+}
+
+.camisetas-qtd__table td.is-equipes,
+.camisetas-qtd__table td.is-encontristas {
+  color: var(--text-color);
+}
+
+.camisetas-qtd__table tfoot th,
+.camisetas-qtd__table tfoot td {
+  border-bottom: none;
+  background: var(--secondary-bg);
+  font-weight: 800;
+}
+
+.camisetas-qtd__tiles {
+  display: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.camisetas-qtd__size {
+.camisetas-qtd__tiles li {
   display: grid;
-  justify-items: center;
-  gap: 0.15rem;
-  padding: 0.5rem 0.4rem 0.45rem;
+  gap: 0.1rem;
+  padding: 0.5rem 0.55rem;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   background: var(--card-bg);
 }
 
-.camisetas-qtd__size-label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+.camisetas-qtd__tiles li.is-sum {
+  background: var(--secondary-bg);
+}
+
+.camisetas-qtd__tile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.15rem;
+}
+
+.camisetas-qtd__tile-head b {
+  font-size: 0.8rem;
   color: var(--muted-text);
 }
 
-.camisetas-qtd__size strong {
-  font-size: 1.35rem;
+.camisetas-qtd__tile-head strong {
+  font-size: 1.25rem;
   font-weight: 800;
-  line-height: 1.1;
 }
 
-.camisetas-qtd__sizes.has-origin {
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-}
-
-.camisetas-qtd__origin-lines {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-  margin-top: 0.15rem;
-  padding-top: 0.3rem;
-  border-top: 1px solid var(--border-color);
-}
-
-.camisetas-qtd__origin-lines small {
+.camisetas-qtd__tiles small {
   font-size: 0.72rem;
   color: var(--muted-text);
 }
 
-.camisetas-qtd__origin-lines b {
-  color: var(--origem);
-  font-weight: 800;
+.camisetas-qtd__tiles small b.is-equipes,
+.camisetas-qtd__tiles small b.is-encontristas {
+  color: var(--text-color);
 }
 
 .camisetas-qtd__none {
@@ -923,21 +967,14 @@
     padding: 0.9rem 0.75rem !important;
   }
 
-  .camisetas-qtd__sizes {
-    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  .camisetas-qtd__table {
+    display: none;
   }
 
-  .camisetas-qtd__sizes.has-origin {
-    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
-    gap: 0.35rem;
-  }
-
-  .camisetas-qtd__sizes.has-origin .camisetas-qtd__size {
-    padding: 0.45rem 0.2rem 0.4rem;
-  }
-
-  .camisetas-qtd__origin-lines small {
-    font-size: 0.64rem;
+  .camisetas-qtd__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+    gap: 0.4rem;
   }
 
   .camisetas-qtd__model {

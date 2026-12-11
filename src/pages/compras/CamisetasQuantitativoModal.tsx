@@ -7,58 +7,74 @@ interface CamisetasQuantitativoModalProps {
   titulo: string;
   pessoas: CamisetaPessoa[];
   tamanhos: CamisetaTamanho[];
-  /** No total, cada tamanho mostra também quanto veio de equipes e de encontristas. */
+  /** No total, mostra também as colunas Equipes e Encontristas. */
   mostrarOrigem?: boolean;
   onClose: () => void;
+}
+
+interface LinhaTamanho {
+  tamanho: string;
+  equipes: number;
+  encontristas: number;
+  total: number;
+  pagas: number;
+  pendentes: number;
 }
 
 interface Bloco {
   key: string;
   nome: string;
-  total: number;
-  porTamanho: Array<{ tamanho: string; qtd: number; equipes: number; encontristas: number }>;
-  equipes: number;
-  encontristas: number;
+  linhas: LinhaTamanho[];
+  soma: LinhaTamanho;
 }
 
 function plural(qtd: number) {
   return `${qtd} ${qtd === 1 ? 'camiseta' : 'camisetas'}`;
 }
 
-/** Quantitativo só do que foi pedido: um bloco por modelo, um quadro por tamanho. */
+function somar(linhas: LinhaTamanho[]): LinhaTamanho {
+  return linhas.reduce<LinhaTamanho>((acc, linha) => ({
+    tamanho: 'Total',
+    equipes: acc.equipes + linha.equipes,
+    encontristas: acc.encontristas + linha.encontristas,
+    total: acc.total + linha.total,
+    pagas: acc.pagas + linha.pagas,
+    pendentes: acc.pendentes + linha.pendentes,
+  }), { tamanho: 'Total', equipes: 0, encontristas: 0, total: 0, pagas: 0, pendentes: 0 });
+}
+
+/** Uma tabela por modelo (no celular, um quadro por tamanho), com tamanhos na ordem cadastrada. */
 export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarOrigem = false, onClose }: CamisetasQuantitativoModalProps) {
   const total = montarQuantitativo(pessoas, tamanhos);
   const equipes = montarQuantitativo(filtrarPorPublico(pessoas, 'equipes'), tamanhos);
   const encontristas = montarQuantitativo(filtrarPorPublico(pessoas, 'encontristas'), tamanhos);
 
-  const doModelo = (linhas: QuantitativoLinha[], modeloId: string) => linhas.find(linha => linha.modeloId === modeloId);
+  const linhasDe = (modelos: QuantitativoLinha[]): LinhaTamanho[] => total.tamanhos
+    .map(tamanho => {
+      const somaCampo = (lista: QuantitativoLinha[], campo: 'pedido' | 'pago') => lista
+        .filter(linha => modelos.some(m => m.modeloId === linha.modeloId))
+        .reduce((acc, linha) => acc + (linha.celulas[tamanho]?.[campo] ?? 0), 0);
+      const pedido = somaCampo(total.linhas, 'pedido');
+      const pagas = somaCampo(total.linhas, 'pago');
+      return {
+        tamanho,
+        equipes: somaCampo(equipes.linhas, 'pedido'),
+        encontristas: somaCampo(encontristas.linhas, 'pedido'),
+        total: pedido,
+        pagas,
+        pendentes: pedido - pagas,
+      };
+    })
+    .filter(linha => linha.total > 0);
 
-  const blocos: Bloco[] = total.linhas.map(linha => {
-    const eq = doModelo(equipes.linhas, linha.modeloId);
-    const en = doModelo(encontristas.linhas, linha.modeloId);
-    return {
-      key: linha.modeloId,
-      nome: linha.modeloNome,
-      total: linha.pedido,
-      equipes: eq?.pedido ?? 0,
-      encontristas: en?.pedido ?? 0,
-      porTamanho: total.tamanhos
-        .filter(tamanho => (linha.celulas[tamanho]?.pedido ?? 0) > 0)
-        .map(tamanho => ({
-          tamanho,
-          qtd: linha.celulas[tamanho].pedido,
-          equipes: eq?.celulas[tamanho]?.pedido ?? 0,
-          encontristas: en?.celulas[tamanho]?.pedido ?? 0,
-        })),
-    };
+  const blocos: Bloco[] = total.linhas.map(modelo => {
+    const linhas = linhasDe([modelo]);
+    return { key: modelo.modeloId, nome: modelo.modeloNome, linhas, soma: somar(linhas) };
   });
-
-  const somaPorTamanho = total.tamanhos.map(tamanho => ({
-    tamanho,
-    qtd: total.linhas.reduce((acc, linha) => acc + (linha.celulas[tamanho]?.pedido ?? 0), 0),
-    equipes: equipes.linhas.reduce((acc, linha) => acc + (linha.celulas[tamanho]?.pedido ?? 0), 0),
-    encontristas: encontristas.linhas.reduce((acc, linha) => acc + (linha.celulas[tamanho]?.pedido ?? 0), 0),
-  })).filter(item => item.qtd > 0);
+  if (blocos.length > 1) {
+    const linhas = linhasDe(total.linhas);
+    blocos.push({ key: 'todos', nome: 'Todos os modelos', linhas, soma: somar(linhas) });
+  }
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -73,21 +89,14 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
     };
   }, [onClose]);
 
-  const renderTamanhos = (itens: Bloco['porTamanho']) => (
-    <ul className={`camisetas-qtd__sizes${mostrarOrigem ? ' has-origin' : ''}`}>
-      {itens.map(item => (
-        <li key={item.tamanho} className="camisetas-qtd__size">
-          <span className="camisetas-qtd__size-label">{item.tamanho}</span>
-          <strong>{item.qtd}</strong>
-          {mostrarOrigem && (
-            <span className="camisetas-qtd__origin-lines">
-              <small className="is-encontristas">Encontristas: <b>{item.encontristas}</b></small>
-              <small className="is-equipes">Equipes: <b>{item.equipes}</b></small>
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
+  const renderCelulas = (linha: LinhaTamanho) => (
+    <>
+      {mostrarOrigem && <td className="is-equipes">{linha.equipes}</td>}
+      {mostrarOrigem && <td className="is-encontristas">{linha.encontristas}</td>}
+      <td className="is-total">{linha.total}</td>
+      <td className="is-pagas">{linha.pagas}</td>
+      <td className="is-pendentes">{linha.pendentes}</td>
+    </>
   );
 
   return (
@@ -104,7 +113,7 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
             <p>
               {plural(total.pedido)} pedidas
               {mostrarOrigem && (
-                <> · <span className="camisetas-qtd__legend is-encontristas">Encontristas: {encontristas.pedido}</span> · <span className="camisetas-qtd__legend is-equipes">Equipes: {equipes.pedido}</span></>
+                <> · <span className="camisetas-qtd__legend is-equipes">Equipes: {equipes.pedido}</span> · <span className="camisetas-qtd__legend is-encontristas">Encontristas: {encontristas.pedido}</span></>
               )}
             </p>
           </div>
@@ -116,31 +125,56 @@ export function CamisetasQuantitativoModal({ titulo, pessoas, tamanhos, mostrarO
         <div className="camisetas-qtd__body">
           {blocos.length === 0 ? (
             <div className="empty-state camisetas-qtd__none">Nenhuma camiseta pedida.</div>
-          ) : (
-            <>
-              {blocos.map(bloco => (
-                <section key={bloco.key} className="camisetas-qtd__model">
-                  <header>
-                    <h3>{bloco.nome}</h3>
-                    <span>
-                      {plural(bloco.total)}
-                      {mostrarOrigem && <small> · Encontristas: {bloco.encontristas} · Equipes: {bloco.equipes}</small>}
+          ) : blocos.map(bloco => (
+            <section key={bloco.key} className={`camisetas-qtd__model${bloco.key === 'todos' ? ' is-sum' : ''}`}>
+              <header>
+                <h3>{bloco.nome}</h3>
+                <span>{plural(bloco.soma.total)}</span>
+              </header>
+
+              <table className="camisetas-qtd__table">
+                <thead>
+                  <tr>
+                    <th scope="col">Tamanho</th>
+                    {mostrarOrigem && <th scope="col">Equipes</th>}
+                    {mostrarOrigem && <th scope="col">Encontristas</th>}
+                    <th scope="col">Total</th>
+                    <th scope="col">Pagas</th>
+                    <th scope="col">Pendentes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bloco.linhas.map(linha => (
+                    <tr key={linha.tamanho}>
+                      <th scope="row">{linha.tamanho}</th>
+                      {renderCelulas(linha)}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    {renderCelulas(bloco.soma)}
+                  </tr>
+                </tfoot>
+              </table>
+
+              <ul className="camisetas-qtd__tiles">
+                {[...bloco.linhas, bloco.soma].map(linha => (
+                  <li key={linha.tamanho} className={linha.tamanho === 'Total' ? 'is-sum' : ''}>
+                    <span className="camisetas-qtd__tile-head">
+                      <b>{linha.tamanho}</b>
+                      <strong>{linha.total}</strong>
                     </span>
-                  </header>
-                  {renderTamanhos(bloco.porTamanho)}
-                </section>
-              ))}
-              {blocos.length > 1 && (
-                <section className="camisetas-qtd__model is-sum">
-                  <header>
-                    <h3>Todos os modelos</h3>
-                    <span>{plural(total.pedido)}</span>
-                  </header>
-                  {renderTamanhos(somaPorTamanho)}
-                </section>
-              )}
-            </>
-          )}
+                    {mostrarOrigem && <small>Equipes: <b className="is-equipes">{linha.equipes}</b></small>}
+                    {mostrarOrigem && <small>Encontristas: <b className="is-encontristas">{linha.encontristas}</b></small>}
+                    <small>Pagas: <b className="is-pagas">{linha.pagas}</b></small>
+                    <small>Pendentes: <b className="is-pendentes">{linha.pendentes}</b></small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </div>
     </div>
