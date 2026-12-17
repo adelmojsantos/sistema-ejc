@@ -239,12 +239,15 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   box-shadow: inset 0 0 0 1px var(--primary-color);
 }
 
+/* O nome quebra a linha e deixa espaço para o ícone de comprovante. */
 .pedidos-camisetas__team-name {
-  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
   padding-right: 1.4rem;
   font-size: 0.82rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pedidos-camisetas__team-count {
@@ -430,8 +433,8 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
 
 .pedidos-camisetas__row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1.1fr) minmax(0, 2fr) auto auto;
-  grid-template-areas: 'avatar identity items status total';
+  grid-template-columns: 40px minmax(0, 1.1fr) minmax(0, 2fr) auto auto auto;
+  grid-template-areas: 'avatar identity items status total edit';
   align-items: center;
   gap: 0.9rem;
   padding: 0.75rem 0.9rem;
@@ -488,7 +491,7 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+  padding: 0.3rem 0.55rem;
   border-radius: 8px;
   background: var(--secondary-bg);
   font-size: 0.78rem;
@@ -501,24 +504,14 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   color: var(--muted-text);
 }
 
-.pedidos-camisetas__item button {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted-text);
-  cursor: pointer;
-}
-
-.pedidos-camisetas__item button:hover,
-.pedidos-camisetas__item button:focus-visible {
-  background: var(--danger-bg);
-  color: var(--danger-text);
+.pedidos-camisetas__edit {
+  grid-area: edit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.8rem;
 }
 
 .pedidos-camisetas__status {
@@ -594,11 +587,89 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   gap: 1rem;
 }
 
+/* O .modal-content não tem padding; o rodapé precisa do seu para o botão não encostar na borda. */
 .pedidos-camisetas__modal-footer {
   display: flex;
   justify-content: flex-end;
   gap: 1rem;
-  margin-top: 1.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Janela "Editar camisetas" */
+.pedidos-camisetas__modal-subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--muted-text);
+  font-size: 0.85rem;
+}
+
+.pedidos-camisetas__edit-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedidos-camisetas__edit-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 5rem auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-1);
+}
+
+.pedidos-camisetas__edit-model {
+  display: grid;
+  gap: 0.1rem;
+  align-self: center;
+  min-width: 0;
+}
+
+.pedidos-camisetas__edit-model small {
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
+.pedidos-camisetas__edit-field {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.pedidos-camisetas__edit-field span {
+  color: var(--muted-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pedidos-camisetas__edit-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pedidos-camisetas__edit-remove:hover,
+.pedidos-camisetas__edit-remove:focus-visible {
+  border-color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.pedidos-camisetas__edit-error {
+  margin: 0.6rem 0 0;
+  color: var(--danger-text);
+  font-size: 0.82rem;
 }
 
 @media (max-width: 900px) {
@@ -611,8 +682,12 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
     grid-template-areas:
       'avatar identity total'
       'items items items'
-      'status status status';
+      'status status edit';
     row-gap: 0.55rem;
+  }
+
+  .pedidos-camisetas__edit {
+    justify-self: end;
   }
 
   .pedidos-camisetas__status {
@@ -671,10 +746,23 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
     background: transparent;
   }
 
+  .pedidos-camisetas__views {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
   .pedidos-camisetas__view {
     flex: 1 1 0;
     justify-content: center;
-    padding: 0.45rem 0.5rem;
+    gap: 0.3rem;
+    min-width: 0;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.8rem;
+  }
+
+  .pedidos-camisetas__view-count {
+    min-width: 1.35rem;
+    padding: 0.05rem 0.3rem;
   }
 
   .pedidos-camisetas__toolbar {
@@ -687,6 +775,18 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
 
   .pedidos-camisetas__modal-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .pedidos-camisetas__edit-item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .pedidos-camisetas__edit-model {
+    grid-column: 1 / -1;
+  }
+
+  .pedidos-camisetas__edit-remove span {
+    display: none;
   }
 
   .pedidos-camisetas__modal-grid > :first-child {

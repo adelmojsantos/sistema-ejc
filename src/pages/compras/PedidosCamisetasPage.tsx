@@ -1,4 +1,4 @@
-import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
+import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -13,6 +13,8 @@ import { comprasService, type CamisetaEquipeReport, type IntencaoCamisetaDetalhe
 import { equipeService } from '../../services/equipeService';
 import type { CamisetaModelo, CamisetaTamanho } from '../../types/camiseta';
 import type { Equipe } from '../../types/equipe';
+import { ordemDoTamanho } from '../../utils/camisetaTamanhos';
+import { EditarCamisetasPessoaModal, type AlteracaoPedidoCamiseta } from './EditarCamisetasPessoaModal';
 import { exportarSeparacaoExcel, montarResumoCamisetas } from './pedidosCamisetasExport';
 import {
   agruparPorPessoa,
@@ -60,7 +62,9 @@ export function PedidosCamisetasPage() {
   const [newOrderForm, setNewOrderForm] = useState({ equipe_id: '', participacao_id: '', modelo_id: '', tamanho: '', quantidade: 1 });
   const [isSavingOrder, setIsSavingOrder] = useState(false);
 
-  // Estado para Exclusão
+  // Estado para Edição e Exclusão
+  const [editingParticipacaoId, setEditingParticipacaoId] = useState<string | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PedidoDetalhado | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -70,8 +74,9 @@ export function PedidosCamisetasPage() {
   const actionsMenuRef = useRef<HTMLDivElement>(null);
 
   // Bloqueia a rolagem do corpo da página quando um modal está aberto
+  const isModalOpen = isAddingOrder || editingParticipacaoId !== null;
   useEffect(() => {
-    if (isAddingOrder) {
+    if (isModalOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -79,7 +84,7 @@ export function PedidosCamisetasPage() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isAddingOrder]);
+  }, [isModalOpen]);
 
   // Fecha o menu "Mais ações" ao clicar fora ou pressionar Esc.
   useEffect(() => {
@@ -158,6 +163,11 @@ export function PedidosCamisetasPage() {
     () => agruparPorPessoa(filtrarPedidos(pedidos, selectedEquipeId, debouncedSearch), tamanhosCamiseta),
     [pedidos, selectedEquipeId, debouncedSearch, tamanhosCamiseta],
   );
+  // Busca nos pedidos sem filtros, para a janela continuar aberta mesmo que a pessoa saia do filtro.
+  const pessoaEmEdicao = useMemo(() => {
+    if (!editingParticipacaoId) return null;
+    return agruparPorPessoa(pedidos.filter(p => p.participacao_id === editingParticipacaoId), tamanhosCamiseta)[0] ?? null;
+  }, [editingParticipacaoId, pedidos, tamanhosCamiseta]);
   const contagemPagamento = useMemo(() => contarPorPagamento(pessoasFiltradas), [pessoasFiltradas]);
   const pessoasVisiveis = useMemo(
     () => filtrarPorPagamento(pessoasFiltradas, pagamentoView),
@@ -179,10 +189,11 @@ export function PedidosCamisetasPage() {
     personName: pedido.pessoa_nome,
     modelName: pedido.camiseta_modelos?.nome || 'Modelo não identificado',
     size: pedido.tamanho || 'Não informado',
+    sizeOrder: ordemDoTamanho(tamanhosCamiseta, pedido.tamanho, pedido.modelo_id),
     quantity: pedido.quantidade,
     paid: pedido.pago_camiseta,
     missingGroup: !pedido.equipe_id,
-  })), [pedidos]);
+  })), [pedidos, tamanhosCamiseta]);
 
   const encounteredSeparationItems = useMemo<CamisetaSeparationItem[]>(() => intencoesDetalhadas.map(pedido => ({
     id: `encontrista-${pedido.id}`,
@@ -191,11 +202,12 @@ export function PedidosCamisetasPage() {
     personName: pedido.encontrista_nome,
     modelName: pedido.modelo_nome || 'Modelo não identificado',
     size: pedido.tamanho || 'Não informado',
+    sizeOrder: ordemDoTamanho(tamanhosCamiseta, pedido.tamanho, pedido.modelo_id),
     quantity: pedido.quantidade,
     paid: pedido.pago,
     missingGroup: !pedido.dupla_nome,
     proofReference: pedido.comprovante_url,
-  })), [intencoesDetalhadas]);
+  })), [intencoesDetalhadas, tamanhosCamiseta]);
 
   const handleCopySummary = () => {
     setIsActionsMenuOpen(false);
@@ -252,12 +264,33 @@ export function PedidosCamisetasPage() {
     }
   };
 
+  const handleSaveEdit = async (alteracoes: AlteracaoPedidoCamiseta[]) => {
+    if (alteracoes.length === 0) return;
+    setIsSavingEdit(true);
+    try {
+      await Promise.all(alteracoes.map(({ id, tamanho, quantidade }) => (
+        camisetaService.atualizarPedido(id, { tamanho, quantidade })
+      )));
+      toast.success(alteracoes.length === 1 ? 'Camiseta atualizada.' : 'Camisetas atualizadas.');
+      setEditingParticipacaoId(null);
+    } catch {
+      toast.error('Erro ao salvar as alterações.');
+    } finally {
+      setIsSavingEdit(false);
+      loadData({ silent: true });
+    }
+  };
+
   const handleDeleteOrder = async () => {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
       await camisetaService.excluirPedido(deleteTarget.id);
       toast.success('Pedido removido.');
+      // Fecha a janela de edição quando a pessoa fica sem camisetas.
+      if (pessoaEmEdicao && pessoaEmEdicao.itens.every(item => item.id === deleteTarget.id)) {
+        setEditingParticipacaoId(null);
+      }
       setDeleteTarget(null);
       loadData({ silent: true });
     } catch {
@@ -490,14 +523,6 @@ export function PedidosCamisetasPage() {
                       <li key={item.id} className="pedidos-camisetas__item">
                         <span>{modeloNome(item)} · {item.tamanho}</span>
                         <em>×{item.quantidade}</em>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(item)}
-                          title="Remover"
-                          aria-label={`Remover ${modeloNome(item)} ${item.tamanho} de ${pessoa.pessoaNome}`}
-                        >
-                          <X size={12} />
-                        </button>
                       </li>
                     ))}
                   </ul>
@@ -509,6 +534,16 @@ export function PedidosCamisetasPage() {
                     <strong>{formatarValor(pessoa.totalValor)}</strong>
                     <small>{pluralizar(pessoa.totalCamisetas, 'camiseta', 'camisetas')}</small>
                   </div>
+                  <button
+                    type="button"
+                    className="btn-secondary pedidos-camisetas__edit"
+                    onClick={() => setEditingParticipacaoId(pessoa.participacaoId)}
+                    title="Editar camisetas"
+                    aria-label={`Editar camisetas de ${pessoa.pessoaNome}`}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Editar</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -637,6 +672,18 @@ export function PedidosCamisetasPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {pessoaEmEdicao && (
+          <EditarCamisetasPessoaModal
+            key={pessoaEmEdicao.participacaoId}
+            pessoa={pessoaEmEdicao}
+            tamanhos={tamanhosCamiseta}
+            isSaving={isSavingEdit}
+            onClose={() => setEditingParticipacaoId(null)}
+            onSave={handleSaveEdit}
+            onRemove={setDeleteTarget}
+          />
         )}
 
         <ConfirmDialog

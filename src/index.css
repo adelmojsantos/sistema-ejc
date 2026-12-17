@@ -9676,10 +9676,29 @@ textarea.form-input {
   }
 
   .camiseta-separation__compact-metrics > span {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
     min-width: 0;
   }
 
+  .camiseta-separation__compact-metrics strong {
+    margin-left: 0;
+  }
+
+  /* Título quebra a linha em vez de sair do cartão. */
+  .camiseta-separation__toggle-title > div {
+    min-width: 0;
+  }
+
+  .camiseta-separation__toggle h2 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
   .camiseta-separation__toggle-action {
+    align-self: start;
     font-size: 0;
   }
 
@@ -9689,7 +9708,8 @@ textarea.form-input {
   }
 
   .camiseta-separation__toolbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.6rem;
   }
 
   .camiseta-separation__origins,
@@ -9697,11 +9717,18 @@ textarea.form-input {
   .camiseta-separation__search {
     grid-column: 1;
     width: 100%;
+    min-width: 0;
   }
 
   .camiseta-separation__origins button,
   .camiseta-separation__filters button {
     flex: 1 1 0;
+    min-width: 0;
+    padding: 0.5rem 0.4rem;
+  }
+
+  .camiseta-separation__origins button svg {
+    flex-shrink: 0;
   }
 
   .camiseta-separation__group-toggle {

@@ -1,5 +1,6 @@
 import type { comprasService } from '../../services/comprasService';
 import type { CamisetaTamanho } from '../../types/camiseta';
+import { ordemDoTamanho } from '../../utils/camisetaTamanhos';
 
 export type PedidoDetalhado = Awaited<ReturnType<typeof comprasService.listarPedidosDetalhados>>[number];
 
@@ -44,7 +45,7 @@ export function filtrarPedidos(pedidos: PedidoDetalhado[], equipeId: string, bus
 }
 
 function ordemTamanho(pedido: PedidoDetalhado, tamanhos: CamisetaTamanho[]): number {
-  return tamanhos.find(t => t.sigla === pedido.tamanho && (t.modelo_id === pedido.modelo_id || !t.modelo_id))?.ordem ?? 999;
+  return ordemDoTamanho(tamanhos, pedido.tamanho, pedido.modelo_id);
 }
 
 /** Agrupa os pedidos por pessoa (participação), com itens ordenados por modelo e tamanho. */

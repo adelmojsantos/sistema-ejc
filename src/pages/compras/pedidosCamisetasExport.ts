@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { CamisetaSeparationItem } from '../../components/compras/CamisetaSeparationPanel';
+import { compararTamanhos } from '../../utils/camisetaTamanhos';
 
 /** Texto para WhatsApp com o total por modelo e tamanho. Retorna null quando não há dados. */
 export function montarResumoCamisetas(
@@ -12,6 +13,7 @@ export function montarResumoCamisetas(
   const summary = new Map<string, {
     modelName: string;
     size: string;
+    sizeOrder?: number;
     team: number;
     encountered: number;
     paid: number;
@@ -21,6 +23,7 @@ export function montarResumoCamisetas(
     const current = summary.get(key) ?? {
       modelName: item.modelName,
       size: item.size,
+      sizeOrder: item.sizeOrder,
       team: 0,
       encountered: 0,
       paid: 0,
@@ -35,7 +38,7 @@ export function montarResumoCamisetas(
   let text = `👕 *PEDIDOS E INTENÇÕES DE CAMISETAS*\n`;
   text += `Encontro: ${encontroNome}\n\n`;
   Array.from(summary.values())
-    .sort((a, b) => a.modelName.localeCompare(b.modelName, 'pt-BR') || a.size.localeCompare(b.size, 'pt-BR'))
+    .sort((a, b) => a.modelName.localeCompare(b.modelName, 'pt-BR') || compararTamanhos(a, b))
     .forEach(item => {
       const total = item.team + item.encountered;
       text += `• *${item.modelName} · ${item.size}*: ${total} `;
@@ -62,6 +65,7 @@ export function exportarSeparacaoExcel(
   const totalsMap = new Map<string, {
     modelName: string;
     size: string;
+    sizeOrder?: number;
     teamTotal: number;
     encounteredTotal: number;
     paidTotal: number;
@@ -73,6 +77,7 @@ export function exportarSeparacaoExcel(
     const current = totalsMap.get(key) ?? {
       modelName: item.modelName,
       size: item.size,
+      sizeOrder: item.sizeOrder,
       teamTotal: 0,
       encounteredTotal: 0,
       paidTotal: 0,
@@ -89,7 +94,7 @@ export function exportarSeparacaoExcel(
   encounteredItems.forEach(item => addToTotals(item, 'encountered'));
 
   const summaryRows = Array.from(totalsMap.values())
-    .sort((a, b) => a.modelName.localeCompare(b.modelName, 'pt-BR') || a.size.localeCompare(b.size, 'pt-BR'))
+    .sort((a, b) => a.modelName.localeCompare(b.modelName, 'pt-BR') || compararTamanhos(a, b))
     .map(item => ({
       'Modelo': item.modelName,
       'Tamanho': item.size,
@@ -104,7 +109,7 @@ export function exportarSeparacaoExcel(
     a.groupName.localeCompare(b.groupName, 'pt-BR')
     || a.personName.localeCompare(b.personName, 'pt-BR')
     || a.modelName.localeCompare(b.modelName, 'pt-BR')
-    || a.size.localeCompare(b.size, 'pt-BR')
+    || compararTamanhos(a, b)
   );
   const toRows = (items: CamisetaSeparationItem[], groupLabel: 'Equipe' | 'Dupla de visitação') => (
     [...items].sort(sortItems).map(item => ({
