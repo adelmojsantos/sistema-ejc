@@ -717,6 +717,10 @@ export function PosEncontroCirculosPage() {
               />
             )}
 
+            {!htmlToText(selectedPos.conteudo) && !selectedPos.arquivo_path && (
+              <p className="text-muted" style={{ margin: 0 }}>Nenhum roteiro cadastrado para este pós-encontro.</p>
+            )}
+
             {selectedPos.arquivo_path && (
               <div className="pos-encontro-file-box">
                 <Paperclip size={18} />
