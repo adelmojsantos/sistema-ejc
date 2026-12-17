@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Save, Trash2, Upload } from 'lucide-react';
+import { Eye, FileText, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -49,6 +49,7 @@ export function PosEncontroFormPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [shouldRemoveFile, setShouldRemoveFile] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [showRoteiro, setShowRoteiro] = useState(false);
 
   const selectedEncontro = useMemo(
     () => encontros.find((encontro) => encontro.id === formData.encontro_id) ?? null,
@@ -106,6 +107,7 @@ export function PosEncontroFormPage() {
           arquivo_tamanho: item.arquivo_tamanho,
           ativo: item.ativo,
         });
+        setShowRoteiro(!!htmlToText(item.conteudo) || !!item.arquivo_path);
       } catch (error) {
         console.error('Erro ao carregar pós-encontro:', error);
         toast.error('Não foi possível carregar o pós-encontro.');
@@ -118,18 +120,12 @@ export function PosEncontroFormPage() {
   }, [id, isNew, navigate]);
 
   const handleSave = async () => {
-    if (!formData.encontro_id || !formData.tema?.trim()) {
-      toast.error('Informe o encontro e o tema do pós-encontro.');
+    if (!formData.encontro_id) {
+      toast.error('Informe o encontro do pós-encontro.');
       return;
     }
 
     const hasConteudoDigitado = !!htmlToText(formData.conteudo);
-    const hasArquivo = !!selectedFile || (!!formData.arquivo_path && !shouldRemoveFile);
-
-    if (!hasConteudoDigitado && !hasArquivo) {
-      toast.error('Digite o conteúdo do roteiro ou anexe um arquivo.');
-      return;
-    }
 
     setIsSaving(true);
     try {
@@ -158,8 +154,8 @@ export function PosEncontroFormPage() {
         ...formData,
         ...arquivoPayload,
         titulo: buildTituloFromOrdem(formData.ordem),
-        tema: formData.tema.trim(),
-        conteudo: formData.conteudo?.trim() || null,
+        tema: formData.tema?.trim() || null,
+        conteudo: hasConteudoDigitado ? formData.conteudo?.trim() || null : null,
       };
 
       if (isNew) {
@@ -237,20 +233,32 @@ export function PosEncontroFormPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="pos-form-tema">Tema</label>
+            <label className="form-label" htmlFor="pos-form-tema">Tema (opcional)</label>
             <input
               id="pos-form-tema"
               className="form-input"
               value={formData.tema ?? ''}
               onChange={(event) => setFormData((current) => ({ ...current, tema: event.target.value }))}
               placeholder="Ex: Permanecer em Cristo"
-              required
             />
           </div>
 
+          {!showRoteiro && (
+            <div className="pos-form-add-roteiro">
+              <p className="text-muted">
+                O roteiro é opcional. Basta salvar para registrar o pós-encontro e liberar a avaliação para os mediadores.
+              </p>
+              <button className="btn-secondary" type="button" onClick={() => setShowRoteiro(true)} disabled={isSaving}>
+                <Plus size={18} />
+                Adicionar roteiro
+              </button>
+            </div>
+          )}
+
+          {showRoteiro && (
           <section className="pos-form-roteiro-card">
             <div className="pos-form-section-heading">
-              <strong>Conteúdo do Pós-Encontro</strong>
+              <strong>Roteiro (opcional)</strong>
               <p className="text-muted">
                 Digite o roteiro abaixo ou anexe um arquivo pronto. Os círculos verão o texto formatado e também poderão abrir o anexo quando existir.
               </p>
@@ -378,6 +386,7 @@ export function PosEncontroFormPage() {
               />
             </div>
           </section>
+          )}
 
 
           <div className="pos-form-toggle-card">
@@ -443,6 +452,28 @@ export function PosEncontroFormPage() {
           border: 1px solid var(--border-color);
           border-radius: 12px;
           background: var(--surface-1);
+        }
+
+        .pos-form-add-roteiro {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          padding: 1rem;
+          border: 1px dashed var(--border-color);
+          border-radius: 12px;
+        }
+
+        .pos-form-add-roteiro p {
+          margin: 0;
+          flex: 1 1 260px;
+        }
+
+        .pos-form-add-roteiro .btn-secondary {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
         }
 
         .pos-form-roteiro-card {
@@ -621,7 +652,26 @@ export function PosEncontroFormPage() {
         @media (max-width: 640px) {
           .pos-form-card {
             max-width: none;
-            padding: 1rem;
+            padding: 0;
+            gap: 1rem;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+          }
+
+          .pos-form-roteiro-card,
+          .pos-form-add-roteiro,
+          .pos-form-toggle-card {
+            padding: 0.85rem;
+          }
+
+          .pos-form-upload-area {
+            padding: 0.75rem;
+          }
+
+          .pos-form-add-roteiro .btn-secondary {
+            width: 100%;
+            justify-content: center;
           }
 
           .pos-form-grid {

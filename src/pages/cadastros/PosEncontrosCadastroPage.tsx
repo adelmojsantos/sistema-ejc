@@ -153,7 +153,7 @@ export function PosEncontrosCadastroPage() {
                   </span>
                   <span className="pessoa-row-info">
                     <h3 className="pessoa-row-name">{item.ordem}º Pós-Encontro</h3>
-                    <span className="pessoa-row-sub">{item.tema ?? item.titulo}</span>
+                    {item.tema && <span className="pessoa-row-sub">{item.tema}</span>}
                   </span>
                 </div>
 
@@ -174,6 +174,9 @@ export function PosEncontrosCadastroPage() {
                         <Paperclip size={12} />
                         Arquivo
                       </span>
+                    )}
+                    {!htmlToText(item.conteudo) && !item.arquivo_path && (
+                      <span className="text-muted">Sem roteiro</span>
                     )}
                   </span>
                 </div>
