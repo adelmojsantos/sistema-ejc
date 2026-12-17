@@ -272,6 +272,58 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   white-space: nowrap;
 }
 
+/* Pedido x pago da equipe: texto e barra de progresso. */
+.pedidos-camisetas__paid {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--muted-text);
+}
+
+.pedidos-camisetas__paid strong {
+  color: var(--success-text);
+  font-weight: 800;
+}
+
+.pedidos-camisetas__paid-bar {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--secondary-bg);
+}
+
+.pedidos-camisetas__paid-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success-text);
+}
+
+.pedidos-camisetas__views-label {
+  align-self: center;
+  margin-right: 0.15rem;
+  color: var(--muted-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pedidos-camisetas__result-money {
+  text-align: right;
+}
+
+.pedidos-camisetas__result-money strong {
+  color: var(--text-color);
+}
+
+.pedidos-camisetas__result-money strong.is-paid {
+  color: var(--success-text);
+}
+
 .pedidos-camisetas__team-proof {
   position: absolute;
   top: 0.4rem;
@@ -747,8 +799,22 @@ button.pedidos-camisetas__team:focus:not(:focus-visible) {
   }
 
   .pedidos-camisetas__views {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.4rem;
+  }
+
+  .pedidos-camisetas__views-label {
+    flex: 1 0 100%;
+  }
+
+  .pedidos-camisetas__result {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .pedidos-camisetas__result-money {
+    text-align: left;
   }
 
   .pedidos-camisetas__view {

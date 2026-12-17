@@ -26,6 +26,8 @@ export interface ResumoPedidos {
   pessoas: number;
   camisetas: number;
   valor: number;
+  /** Valor das pessoas marcadas como pagas (o pago é por pessoa, não por camiseta). */
+  valorPago: number;
 }
 
 export function parsePagamentoView(value: string | null): PagamentoView {
@@ -94,7 +96,29 @@ export function resumirPessoas(pessoas: PedidosPessoa[]): ResumoPedidos {
     pessoas: acc.pessoas + 1,
     camisetas: acc.camisetas + pessoa.totalCamisetas,
     valor: acc.valor + pessoa.totalValor,
-  }), { pessoas: 0, camisetas: 0, valor: 0 });
+    valorPago: acc.valorPago + (pessoa.pago ? pessoa.totalValor : 0),
+  }), { pessoas: 0, camisetas: 0, valor: 0, valorPago: 0 });
+}
+
+/** Soma, por equipe, o valor dos pedidos de quem está marcado como pago. */
+export function valorPagoPorEquipe(pedidos: PedidoDetalhado[]): Map<string, number> {
+  const porEquipe = new Map<string, number>();
+  pedidos.forEach(pedido => {
+    if (!pedido.pago_camiseta || !pedido.equipe_id) return;
+    porEquipe.set(pedido.equipe_id, (porEquipe.get(pedido.equipe_id) ?? 0) + pedido.valor_unitario * pedido.quantidade);
+  });
+  return porEquipe;
+}
+
+/** Percentual pago, de 0 a 100, arredondado. Sem valor pedido, retorna 0. */
+export function percentualPago(valorPago: number, valorTotal: number): number {
+  if (valorTotal <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((valorPago / valorTotal) * 100)));
+}
+
+/** Formata em reais sempre, inclusive zero (diferente de formatarValor, que trata zero como "a confirmar"). */
+export function formatarReais(valor: number): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 export function formatarValor(valor: number): string {

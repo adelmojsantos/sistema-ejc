@@ -21,15 +21,31 @@ import {
   contarPorPagamento,
   filtrarPedidos,
   filtrarPorPagamento,
+  formatarReais,
   formatarValor,
   PAGAMENTO_VIEWS,
+  percentualPago,
   parsePagamentoView,
   pluralizar,
   resumirPessoas,
+  valorPagoPorEquipe,
   type PagamentoView,
   type PedidoDetalhado,
 } from './pedidosCamisetasModel';
 import './PedidosCamisetasPage.css';
+
+/** "R$ 900,00 de R$ 2.290,00 pagos" com barra de progresso. */
+function ProgressoPagamento({ pago, total }: { pago: number; total: number }) {
+  if (total <= 0) return <small className="pedidos-camisetas__paid">{formatarValor(0)}</small>;
+  return (
+    <span className="pedidos-camisetas__paid">
+      <small><strong>{formatarReais(pago)}</strong> de {formatarReais(total)} pagos</small>
+      <span className="pedidos-camisetas__paid-bar" aria-hidden="true">
+        <span style={{ width: `${percentualPago(pago, total)}%` }} />
+      </span>
+    </span>
+  );
+}
 
 function comprovantesDaEquipe(relatorio: CamisetaEquipeReport): string[] {
   if (relatorio.comprovantes_camisetas_urls?.length) return relatorio.comprovantes_camisetas_urls;
@@ -181,6 +197,11 @@ export function PedidosCamisetasPage() {
     pessoas: acc.pessoas + curr.total_pedidos,
     valor: acc.valor + curr.total_valor,
   }), { camisetas: 0, pessoas: 0, valor: 0 }), [relatorioEquipes]);
+  const pagoPorEquipe = useMemo(() => valorPagoPorEquipe(pedidos), [pedidos]);
+  const totalPago = useMemo(
+    () => Array.from(pagoPorEquipe.values()).reduce((soma, valor) => soma + valor, 0),
+    [pagoPorEquipe],
+  );
 
   const teamSeparationItems = useMemo<CamisetaSeparationItem[]>(() => pedidos.map(pedido => ({
     id: `equipe-${pedido.id}`,
@@ -315,7 +336,7 @@ export function PedidosCamisetasPage() {
               <Shirt size={22} aria-hidden="true" />
               Pedidos de camisetas
             </h1>
-            <p className="pedidos-camisetas__subtitle">Pedidos feitos pelos integrantes das equipes neste encontro.</p>
+            <p className="pedidos-camisetas__subtitle">Pedidos das equipes e intenções dos encontristas neste encontro.</p>
           </div>
         </div>
 
@@ -385,11 +406,10 @@ export function PedidosCamisetasPage() {
                 onClick={() => setSelectedEquipeId('all')}
                 aria-pressed={selectedEquipeId === 'all'}
               >
-                <strong className="pedidos-camisetas__team-name">Todas</strong>
+                <strong className="pedidos-camisetas__team-name">Todas as equipes</strong>
                 <span className="pedidos-camisetas__team-count">{totalGeral.camisetas} <small>camisetas</small></span>
-                <small className="pedidos-camisetas__team-meta">
-                  {pluralizar(totalGeral.pessoas, 'pessoa', 'pessoas')} · <span>{formatarValor(totalGeral.valor)}</span>
-                </small>
+                <small className="pedidos-camisetas__team-meta">{pluralizar(totalGeral.pessoas, 'pessoa', 'pessoas')}</small>
+                <ProgressoPagamento pago={totalPago} total={totalGeral.valor} />
               </button>
 
               {equipesComPedidos.map(r => {
@@ -407,9 +427,8 @@ export function PedidosCamisetasPage() {
                     >
                       <strong className="pedidos-camisetas__team-name">{r.equipe_nome}</strong>
                       <span className="pedidos-camisetas__team-count">{r.total_camisetas} <small>{r.total_camisetas === 1 ? 'camiseta' : 'camisetas'}</small></span>
-                      <small className="pedidos-camisetas__team-meta">
-                        {pluralizar(r.total_pedidos, 'pessoa', 'pessoas')} · <span>{formatarValor(r.total_valor)}</span>
-                      </small>
+                      <small className="pedidos-camisetas__team-meta">{pluralizar(r.total_pedidos, 'pessoa', 'pessoas')}</small>
+                      <ProgressoPagamento pago={pagoPorEquipe.get(r.equipe_id) ?? 0} total={r.total_valor} />
                     </button>
                     {comprovantes.length > 0 && (
                       <button
@@ -443,7 +462,8 @@ export function PedidosCamisetasPage() {
 
         {/* Listagem */}
         <section className="pedidos-camisetas__list" aria-label="Pedidos por pessoa">
-          <div className="pedidos-camisetas__views" role="tablist" aria-label="Situação do pagamento">
+          <div className="pedidos-camisetas__views" role="tablist" aria-label="Situação do pagamento, contando pessoas">
+            <span className="pedidos-camisetas__views-label" aria-hidden="true">Pessoas</span>
             {PAGAMENTO_VIEWS.map(option => (
               <button
                 key={option.id}
@@ -498,7 +518,10 @@ export function PedidosCamisetasPage() {
                 </button>
               )}
             </span>
-            <strong>{formatarValor(resumoVisivel.valor)}</strong>
+            <div className="pedidos-camisetas__result-money">
+              <strong>{formatarValor(resumoVisivel.valor)}</strong>
+              {resumoVisivel.valor > 0 && <> pedidos · <strong className="is-paid">{formatarReais(resumoVisivel.valorPago)}</strong> pagos</>}
+            </div>
           </div>
 
           {loading ? (

@@ -162,10 +162,13 @@ export function CamisetaSeparationPanel({
           <div>
             <span className="camiseta-separation__eyebrow">Conferência e separação</span>
             <h2 id="camiseta-separation-title">Pedidos e intenções de camisetas</h2>
+            <small className="camiseta-separation__origin-split">
+              Equipes {units(teamItems)} · Encontristas {units(encounteredItems)}
+            </small>
           </div>
         </div>
         <div className="camiseta-separation__compact-metrics" aria-label="Resumo das camisetas">
-          <span><small>Total</small><strong>{units(allItems)}</strong></span>
+          <span><small>Camisetas</small><strong>{units(allItems)}</strong></span>
           <span className="is-paid"><small>Pagas</small><strong>{paidUnits}</strong></span>
           <span className="is-pending"><small>Pendentes</small><strong>{pendingUnits}</strong></span>
         </div>

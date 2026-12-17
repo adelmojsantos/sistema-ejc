@@ -9014,6 +9014,14 @@ textarea.form-input {
   font-size: 1.05rem;
 }
 
+.camiseta-separation__origin-split {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted-text);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
 .camiseta-separation__compact-metrics {
   display: flex;
   align-items: stretch;
