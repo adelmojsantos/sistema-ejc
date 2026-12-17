@@ -6,7 +6,9 @@ import {
   filtrarPedidos,
   filtrarPorPagamento,
   parsePagamentoView,
+  percentualPago,
   resumirPessoas,
+  valorPagoPorEquipe,
   type PedidoDetalhado,
 } from './pedidosCamisetasModel';
 
@@ -67,7 +69,25 @@ describe('pedidosCamisetasModel', () => {
     expect(contarPorPagamento(pessoas)).toEqual({ todos: 2, pagos: 1, pendentes: 1 });
     expect(filtrarPorPagamento(pessoas, 'pagos').map(p => p.pessoaNome)).toEqual(['Bruno']);
     expect(filtrarPorPagamento(pessoas, 'pendentes').map(p => p.pessoaNome)).toEqual(['Ana']);
-    expect(resumirPessoas(pessoas)).toEqual({ pessoas: 2, camisetas: 5, valor: 185 });
+    expect(resumirPessoas(pessoas)).toEqual({ pessoas: 2, camisetas: 5, valor: 185, valorPago: 35 });
+  });
+
+  it('soma o valor pago por equipe só de quem está marcado como pago', () => {
+    const porEquipe = valorPagoPorEquipe([
+      pedido({ id: 'a', equipe_id: 'eq1', pago_camiseta: true, quantidade: 2, valor_unitario: 40 }),
+      pedido({ id: 'b', equipe_id: 'eq1', pago_camiseta: false, valor_unitario: 40 }),
+      pedido({ id: 'c', equipe_id: 'eq2', pago_camiseta: true, valor_unitario: 30 }),
+      pedido({ id: 'd', equipe_id: null, pago_camiseta: true, valor_unitario: 30 }),
+    ]);
+    expect(porEquipe.get('eq1')).toBe(80);
+    expect(porEquipe.get('eq2')).toBe(30);
+    expect(porEquipe.size).toBe(2);
+  });
+
+  it('calcula o percentual pago sem passar de 100 nem dividir por zero', () => {
+    expect(percentualPago(900, 2290)).toBe(39);
+    expect(percentualPago(0, 0)).toBe(0);
+    expect(percentualPago(500, 400)).toBe(100);
   });
 
   it('aceita apenas valores conhecidos para a aba de pagamento da URL', () => {

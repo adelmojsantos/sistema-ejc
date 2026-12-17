@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle, ChevronDown, Clock3, FileText, Search, Shirt, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { compararTamanhos } from '../../utils/camisetaTamanhos';
 import { StorageLink } from '../storage/StorageLink';
 
 export type CamisetaSeparationOrigin = 'equipes' | 'encontristas';
@@ -12,6 +13,8 @@ export interface CamisetaSeparationItem {
   personName: string;
   modelName: string;
   size: string;
+  /** Posição do tamanho no cadastro; sem ela, o tamanho vai para o fim. */
+  sizeOrder?: number;
   quantity: number;
   paid: boolean;
   missingGroup?: boolean;
@@ -81,7 +84,7 @@ export function CamisetaSeparationPanel({
           if (personCompare !== 0) return personCompare;
           const modelCompare = a.modelName.localeCompare(b.modelName, 'pt-BR');
           if (modelCompare !== 0) return modelCompare;
-          return a.size.localeCompare(b.size, 'pt-BR');
+          return compararTamanhos(a, b);
         }),
       }))
       .sort((a, b) => Number(b.missing) - Number(a.missing) || a.name.localeCompare(b.name, 'pt-BR'));
@@ -94,6 +97,7 @@ export function CamisetaSeparationPanel({
   const productionGroups = useMemo(() => {
     const map = new Map<string, Map<string, {
       size: string;
+      sizeOrder?: number;
       teamUnits: number;
       encounteredUnits: number;
       paidUnits: number;
@@ -104,6 +108,7 @@ export function CamisetaSeparationPanel({
       const model = map.get(item.modelName) ?? new Map();
       const size = model.get(item.size) ?? {
         size: item.size,
+        sizeOrder: item.sizeOrder,
         teamUnits: 0,
         encounteredUnits: 0,
         paidUnits: 0,
@@ -125,7 +130,7 @@ export function CamisetaSeparationPanel({
     return Array.from(map.entries())
       .map(([modelName, sizes]) => ({
         modelName,
-        sizes: Array.from(sizes.values()).sort((a, b) => a.size.localeCompare(b.size, 'pt-BR', { numeric: true })),
+        sizes: Array.from(sizes.values()).sort(compararTamanhos),
       }))
       .map(group => ({
         ...group,
@@ -157,10 +162,13 @@ export function CamisetaSeparationPanel({
           <div>
             <span className="camiseta-separation__eyebrow">Conferência e separação</span>
             <h2 id="camiseta-separation-title">Pedidos e intenções de camisetas</h2>
+            <small className="camiseta-separation__origin-split">
+              Equipes {units(teamItems)} · Encontristas {units(encounteredItems)}
+            </small>
           </div>
         </div>
         <div className="camiseta-separation__compact-metrics" aria-label="Resumo das camisetas">
-          <span><small>Total</small><strong>{units(allItems)}</strong></span>
+          <span><small>Camisetas</small><strong>{units(allItems)}</strong></span>
           <span className="is-paid"><small>Pagas</small><strong>{paidUnits}</strong></span>
           <span className="is-pending"><small>Pendentes</small><strong>{pendingUnits}</strong></span>
         </div>
