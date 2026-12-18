@@ -1,4 +1,4 @@
-import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
+import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, CircleDashed, Clock3, Copy, Download, FileText, Loader, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Shirt, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { CamisetaSeparationPanel, type CamisetaSeparationItem } from '../../components/compras/CamisetaSeparationPanel';
 import { PaymentProofGalleryModal } from '../../components/compras/PaymentProofGalleryModal';
 import { PixPaymentInfo } from '../../components/financeiro/PixPaymentInfo';
+import { StorageLink } from '../../components/storage/StorageLink';
 import { useEncontros } from '../../contexts/EncontroContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { camisetaService } from '../../services/camisetaService';
@@ -16,6 +17,17 @@ import type { Equipe } from '../../types/equipe';
 import { ordemDoTamanho } from '../../utils/camisetaTamanhos';
 import { EditarCamisetasPessoaModal, type AlteracaoPedidoCamiseta } from './EditarCamisetasPessoaModal';
 import { exportarSeparacaoExcel, montarResumoCamisetas } from './pedidosCamisetasExport';
+import {
+  agruparEncontristas,
+  contarEncontristasPorPagamento,
+  filtrarEncontristas,
+  filtrarEncontristasPorPagamento,
+  parsePublico,
+  precosPorModelo,
+  resumirDuplas,
+  type PublicoCamisetas,
+  type SituacaoEncontrista,
+} from './pedidosCamisetasEncontristasModel';
 import {
   agruparPorPessoa,
   contarPorPagamento,
@@ -47,6 +59,18 @@ function ProgressoPagamento({ pago, total }: { pago: number; total: number }) {
   );
 }
 
+const SITUACAO_ENCONTRISTA: Record<SituacaoEncontrista, { label: string; className: string }> = {
+  pago: { label: 'Pago', className: 'is-paid' },
+  parcial: { label: 'Parcial', className: 'is-partial' },
+  pendente: { label: 'Pendente', className: 'is-pending' },
+};
+
+function IconeSituacao({ situacao }: { situacao: SituacaoEncontrista }) {
+  if (situacao === 'pago') return <CheckCircle size={12} aria-hidden="true" />;
+  if (situacao === 'parcial') return <CircleDashed size={12} aria-hidden="true" />;
+  return <Clock3 size={12} aria-hidden="true" />;
+}
+
 function comprovantesDaEquipe(relatorio: CamisetaEquipeReport): string[] {
   if (relatorio.comprovantes_camisetas_urls?.length) return relatorio.comprovantes_camisetas_urls;
   return relatorio.comprovante_camisetas_url ? [relatorio.comprovante_camisetas_url] : [];
@@ -64,7 +88,9 @@ export function PedidosCamisetasPage() {
   const [proofGallery, setProofGallery] = useState<{ equipeNome: string; urls: string[] } | null>(null);
 
   // Filtros ficam na URL para sobreviver a recarregar e voltar.
+  const publico: PublicoCamisetas = parsePublico(searchParams.get('publico'));
   const selectedEquipeId = searchParams.get('equipe') || 'all';
+  const selectedDuplaKey = searchParams.get('dupla') || 'all';
   const pagamentoView = parsePagamentoView(searchParams.get('pagamento'));
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('busca') || '');
   const debouncedSearch = useDebounce(searchTerm, 400);
@@ -73,6 +99,8 @@ export function PedidosCamisetasPage() {
   // Estados para Novo Pedido
   const [isAddingOrder, setIsAddingOrder] = useState(false);
   const [modelosCamiseta, setModelosCamiseta] = useState<CamisetaModelo[]>([]);
+  // Todos os modelos (ativos ou não no encontro), só para saber o preço das intenções.
+  const [precosModelos, setPrecosModelos] = useState<Map<string, number>>(() => new Map());
   const [tamanhosCamiseta, setTamanhosCamiseta] = useState<CamisetaTamanho[]>([]);
   const [equipeParticipantes, setEquipeParticipantes] = useState<{ id: string, nome: string }[]>([]);
   const [newOrderForm, setNewOrderForm] = useState({ equipe_id: '', participacao_id: '', modelo_id: '', tamanho: '', quantidade: 1 });
@@ -138,6 +166,7 @@ export function PedidosCamisetasPage() {
       setIntencoesDetalhadas(intDetailsData);
       // Filtra apenas modelos ativos para este encontro
       setModelosCamiseta(modsData.filter(m => m.esta_ativo_no_encontro !== false));
+      setPrecosModelos(precosPorModelo(modsData));
       setTamanhosCamiseta(tamsData);
     } catch {
       toast.error('Erro ao carregar dados de camisetas.');
@@ -165,12 +194,25 @@ export function PedidosCamisetasPage() {
     setSearchTerm(value);
     updateParam('busca', value.trim() ? value : null);
   };
-  const hasActiveFilters = selectedEquipeId !== 'all' || pagamentoView !== 'todos' || searchTerm.trim() !== '';
+  const setSelectedDuplaKey = (duplaKey: string) => updateParam('dupla', duplaKey === 'all' ? null : duplaKey);
+  const selectedGroup = publico === 'equipes' ? selectedEquipeId : selectedDuplaKey;
+  const hasActiveFilters = selectedGroup !== 'all' || pagamentoView !== 'todos' || searchTerm.trim() !== '';
   const clearFilters = () => {
     setSearchTerm('');
     setSearchParams(current => {
       const next = new URLSearchParams(current);
-      ['equipe', 'pagamento', 'busca'].forEach(key => next.delete(key));
+      ['equipe', 'dupla', 'pagamento', 'busca'].forEach(key => next.delete(key));
+      return next;
+    }, { replace: true });
+  };
+  // Troca o público mantendo busca e aba de pagamento; o filtro de grupo não vale para o outro público.
+  const changePublico = (value: PublicoCamisetas) => {
+    setShowAllTeams(false);
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      ['equipe', 'dupla'].forEach(key => next.delete(key));
+      if (value === 'encontristas') next.set('publico', value);
+      else next.delete('publico');
       return next;
     }, { replace: true });
   };
@@ -190,6 +232,40 @@ export function PedidosCamisetasPage() {
     [pessoasFiltradas, pagamentoView],
   );
   const resumoVisivel = useMemo(() => resumirPessoas(pessoasVisiveis), [pessoasVisiveis]);
+
+  const encontristas = useMemo(
+    () => agruparEncontristas(intencoesDetalhadas, precosModelos, tamanhosCamiseta),
+    [intencoesDetalhadas, precosModelos, tamanhosCamiseta],
+  );
+  const duplas = useMemo(() => resumirDuplas(encontristas), [encontristas]);
+  const totalDuplas = useMemo(() => duplas.reduce((acc, dupla) => ({
+    camisetas: acc.camisetas + dupla.camisetas,
+    encontristas: acc.encontristas + dupla.encontristas,
+    valor: acc.valor + dupla.valor,
+    valorPago: acc.valorPago + dupla.valorPago,
+  }), { camisetas: 0, encontristas: 0, valor: 0, valorPago: 0 }), [duplas]);
+  const encontristasFiltrados = useMemo(
+    () => filtrarEncontristas(encontristas, selectedDuplaKey, debouncedSearch),
+    [encontristas, selectedDuplaKey, debouncedSearch],
+  );
+  const encontristasVisiveis = useMemo(
+    () => filtrarEncontristasPorPagamento(encontristasFiltrados, pagamentoView),
+    [encontristasFiltrados, pagamentoView],
+  );
+
+  // Números da lista conforme o público escolhido.
+  const isEncontristas = publico === 'encontristas';
+  const contagemLista = isEncontristas ? contarEncontristasPorPagamento(encontristasFiltrados) : contagemPagamento;
+  const resumoLista = isEncontristas
+    ? encontristasVisiveis.reduce((acc, e) => ({
+      pessoas: acc.pessoas + 1,
+      camisetas: acc.camisetas + e.totalCamisetas,
+      valor: acc.valor + e.totalValor,
+      valorPago: acc.valorPago + e.valorPago,
+    }), { pessoas: 0, camisetas: 0, valor: 0, valorPago: 0 })
+    : resumoVisivel;
+  const listaVazia = isEncontristas ? encontristasVisiveis.length === 0 : pessoasVisiveis.length === 0;
+  const semRegistros = isEncontristas ? encontristas.length === 0 : pedidos.length === 0;
 
   const equipesComPedidos = useMemo(() => relatorioEquipes.filter(r => r.total_camisetas > 0), [relatorioEquipes]);
   const totalGeral = useMemo(() => relatorioEquipes.reduce((acc, curr) => ({
@@ -369,9 +445,11 @@ export function PedidosCamisetasPage() {
               </div>
             )}
           </div>
-          <button type="button" className="btn-primary" onClick={() => setIsAddingOrder(true)} disabled={loading}>
-            <Plus size={16} aria-hidden="true" /> Novo pedido
-          </button>
+          {!isEncontristas && (
+            <button type="button" className="btn-primary" onClick={() => setIsAddingOrder(true)} disabled={loading}>
+              <Plus size={16} aria-hidden="true" /> Novo pedido
+            </button>
+          )}
         </div>
       </header>
 
@@ -392,8 +470,76 @@ export function PedidosCamisetasPage() {
           loading={loading}
         />
 
+        {/* Público: tudo abaixo daqui muda conforme a escolha */}
+        <div className="pedidos-camisetas__publico" role="tablist" aria-label="Público">
+          {([
+            { id: 'equipes', label: 'Equipes', count: totalGeral.camisetas },
+            { id: 'encontristas', label: 'Encontristas', count: totalDuplas.camisetas },
+          ] as const).map(option => (
+            <button
+              key={option.id}
+              type="button"
+              role="tab"
+              aria-selected={publico === option.id}
+              className={publico === option.id ? 'is-active' : ''}
+              onClick={() => changePublico(option.id)}
+            >
+              {option.label}
+              <span>{option.count} camisetas</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Resumo por dupla de visitação */}
+        {isEncontristas && !loading && duplas.length > 0 && (
+          <section className="pedidos-camisetas__teams" aria-labelledby="pedidos-camisetas-duplas-title">
+            <div className="pedidos-camisetas__teams-head">
+              <h2 id="pedidos-camisetas-duplas-title">Resumo por dupla de visitação</h2>
+              <span>Clique para filtrar a lista</span>
+            </div>
+            <div className={`pedidos-camisetas__team-grid${showAllTeams ? '' : ' is-collapsed'}`}>
+              <button
+                type="button"
+                className={`pedidos-camisetas__team${selectedDuplaKey === 'all' ? ' is-active' : ''}`}
+                onClick={() => setSelectedDuplaKey('all')}
+                aria-pressed={selectedDuplaKey === 'all'}
+              >
+                <strong className="pedidos-camisetas__team-name">Todas as duplas</strong>
+                <span className="pedidos-camisetas__team-count">{totalDuplas.camisetas} <small>camisetas</small></span>
+                <small className="pedidos-camisetas__team-meta">{pluralizar(totalDuplas.encontristas, 'encontrista', 'encontristas')}</small>
+                <ProgressoPagamento pago={totalDuplas.valorPago} total={totalDuplas.valor} />
+              </button>
+              {duplas.map(dupla => (
+                <button
+                  key={dupla.key}
+                  type="button"
+                  className={`pedidos-camisetas__team${selectedDuplaKey === dupla.key ? ' is-active' : ''}`}
+                  onClick={() => setSelectedDuplaKey(dupla.key)}
+                  aria-pressed={selectedDuplaKey === dupla.key}
+                >
+                  <strong className="pedidos-camisetas__team-name">{dupla.nome}</strong>
+                  <span className="pedidos-camisetas__team-count">{dupla.camisetas} <small>{dupla.camisetas === 1 ? 'camiseta' : 'camisetas'}</small></span>
+                  <small className="pedidos-camisetas__team-meta">{pluralizar(dupla.encontristas, 'encontrista', 'encontristas')}</small>
+                  <ProgressoPagamento pago={dupla.valorPago} total={dupla.valor} />
+                </button>
+              ))}
+              {duplas.length > 4 && (
+                <button
+                  type="button"
+                  className="pedidos-camisetas__team pedidos-camisetas__team--toggle"
+                  onClick={() => setShowAllTeams(value => !value)}
+                  aria-expanded={showAllTeams}
+                >
+                  {showAllTeams ? 'Mostrar menos' : `Ver todas (${duplas.length})`}
+                  {showAllTeams ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Resumo por equipe */}
-        {!loading && equipesComPedidos.length > 0 && (
+        {!isEncontristas && !loading && equipesComPedidos.length > 0 && (
           <section className="pedidos-camisetas__teams" aria-labelledby="pedidos-camisetas-teams-title">
             <div className="pedidos-camisetas__teams-head">
               <h2 id="pedidos-camisetas-teams-title">Resumo por equipe</h2>
@@ -461,9 +607,13 @@ export function PedidosCamisetasPage() {
         )}
 
         {/* Listagem */}
-        <section className="pedidos-camisetas__list" aria-label="Pedidos por pessoa">
-          <div className="pedidos-camisetas__views" role="tablist" aria-label="Situação do pagamento, contando pessoas">
-            <span className="pedidos-camisetas__views-label" aria-hidden="true">Pessoas</span>
+        <section className="pedidos-camisetas__list" aria-label={isEncontristas ? 'Pedidos por encontrista' : 'Pedidos por pessoa'}>
+          <div
+            className="pedidos-camisetas__views"
+            role="tablist"
+            aria-label={isEncontristas ? 'Situação do pagamento, contando encontristas' : 'Situação do pagamento, contando pessoas'}
+          >
+            <span className="pedidos-camisetas__views-label" aria-hidden="true">{isEncontristas ? 'Encontristas' : 'Pessoas'}</span>
             {PAGAMENTO_VIEWS.map(option => (
               <button
                 key={option.id}
@@ -474,7 +624,7 @@ export function PedidosCamisetasPage() {
                 onClick={() => setPagamentoView(option.id)}
               >
                 {option.label}
-                <span className="pedidos-camisetas__view-count">{contagemPagamento[option.id]}</span>
+                <span className="pedidos-camisetas__view-count">{contagemLista[option.id]}</span>
               </button>
             ))}
           </div>
@@ -485,8 +635,8 @@ export function PedidosCamisetasPage() {
               <input
                 type="search"
                 className="form-input form-input--with-icon"
-                placeholder="Buscar pessoa ou modelo..."
-                aria-label="Buscar pessoa ou modelo"
+                placeholder={isEncontristas ? 'Buscar encontrista ou modelo...' : 'Buscar pessoa ou modelo...'}
+                aria-label={isEncontristas ? 'Buscar encontrista ou modelo' : 'Buscar pessoa ou modelo'}
                 value={searchTerm}
                 onChange={event => changeSearch(event.target.value)}
               />
@@ -496,22 +646,38 @@ export function PedidosCamisetasPage() {
                 </button>
               )}
             </div>
-            <select
-              className="form-input pedidos-camisetas__team-select-input"
-              aria-label="Filtrar por equipe"
-              value={selectedEquipeId}
-              onChange={event => setSelectedEquipeId(event.target.value)}
-            >
-              <option value="all">Todas as equipes</option>
-              {equipes.map(eq => (
-                <option key={eq.id} value={eq.id}>{eq.nome}</option>
-              ))}
-            </select>
+            {isEncontristas ? (
+              <select
+                className="form-input pedidos-camisetas__team-select-input"
+                aria-label="Filtrar por dupla de visitação"
+                value={selectedDuplaKey}
+                onChange={event => setSelectedDuplaKey(event.target.value)}
+              >
+                <option value="all">Todas as duplas</option>
+                {duplas.map(dupla => (
+                  <option key={dupla.key} value={dupla.key}>{dupla.nome}</option>
+                ))}
+              </select>
+            ) : (
+              <select
+                className="form-input pedidos-camisetas__team-select-input"
+                aria-label="Filtrar por equipe"
+                value={selectedEquipeId}
+                onChange={event => setSelectedEquipeId(event.target.value)}
+              >
+                <option value="all">Todas as equipes</option>
+                {equipes.map(eq => (
+                  <option key={eq.id} value={eq.id}>{eq.nome}</option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="pedidos-camisetas__result">
             <span>
-              {pluralizar(resumoVisivel.pessoas, 'pessoa', 'pessoas')} · {pluralizar(resumoVisivel.camisetas, 'camiseta', 'camisetas')}
+              {isEncontristas
+                ? pluralizar(resumoLista.pessoas, 'encontrista', 'encontristas')
+                : pluralizar(resumoLista.pessoas, 'pessoa', 'pessoas')} · {pluralizar(resumoLista.camisetas, 'camiseta', 'camisetas')}
               {hasActiveFilters && (
                 <button type="button" className="btn-text pedidos-camisetas__clear" onClick={clearFilters}>
                   <RotateCcw size={13} aria-hidden="true" /> Limpar filtros
@@ -519,8 +685,8 @@ export function PedidosCamisetasPage() {
               )}
             </span>
             <div className="pedidos-camisetas__result-money">
-              <strong>{formatarValor(resumoVisivel.valor)}</strong>
-              {resumoVisivel.valor > 0 && <> pedidos · <strong className="is-paid">{formatarReais(resumoVisivel.valorPago)}</strong> pagos</>}
+              <strong>{formatarValor(resumoLista.valor)}</strong>
+              {resumoLista.valor > 0 && <> pedidos · <strong className="is-paid">{formatarReais(resumoLista.valorPago)}</strong> pagos</>}
             </div>
           </div>
 
@@ -528,10 +694,56 @@ export function PedidosCamisetasPage() {
             <div className="pedidos-camisetas__loading">
               <Loader className="animate-spin" size={24} />
             </div>
-          ) : pessoasVisiveis.length === 0 ? (
+          ) : listaVazia ? (
             <div className="empty-state pedidos-camisetas__empty">
-              {pedidos.length === 0 ? 'Nenhum pedido registrado neste encontro.' : 'Nenhum pedido encontrado com esses filtros.'}
+              {semRegistros
+                ? (isEncontristas ? 'Nenhuma camiseta de encontrista registrada neste encontro.' : 'Nenhum pedido registrado neste encontro.')
+                : 'Nenhum pedido encontrado com esses filtros.'}
             </div>
+          ) : isEncontristas ? (
+            <ul className="pedidos-camisetas__rows" data-refreshing={isRefreshing}>
+              {encontristasVisiveis.map(encontrista => {
+                const situacao = SITUACAO_ENCONTRISTA[encontrista.situacao];
+                return (
+                  <li key={encontrista.visitaId} className="pedidos-camisetas__row">
+                    <span className="pedidos-camisetas__avatar is-encontrista" aria-hidden="true">{encontrista.nome.charAt(0).toUpperCase()}</span>
+                    <div className="pedidos-camisetas__identity">
+                      <strong>{encontrista.nome}</strong>
+                      <small>{encontrista.duplaNome}</small>
+                    </div>
+                    <ul className="pedidos-camisetas__items" aria-label={`Camisetas de ${encontrista.nome}`}>
+                      {encontrista.itens.map(item => (
+                        <li key={item.id} className={`pedidos-camisetas__item${item.pago ? ' is-paid' : ''}`}>
+                          {encontrista.situacao === 'parcial' && item.pago && <CheckCircle size={12} aria-label="Paga" />}
+                          <span>{item.modelo_nome} · {item.tamanho}</span>
+                          <em>×{item.quantidade}</em>
+                          {item.comprovante_url && (
+                            <StorageLink
+                              reference={item.comprovante_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="pedidos-camisetas__item-proof"
+                              title="Ver comprovante"
+                              aria-label={`Ver comprovante de ${item.modelo_nome} ${item.tamanho} de ${encontrista.nome}`}
+                            >
+                              <FileText size={13} aria-hidden="true" />
+                            </StorageLink>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    <span className={`pedidos-camisetas__status ${situacao.className}`}>
+                      <IconeSituacao situacao={encontrista.situacao} />
+                      {situacao.label}
+                    </span>
+                    <div className="pedidos-camisetas__total">
+                      <strong>{formatarValor(encontrista.totalValor)}</strong>
+                      <small>{pluralizar(encontrista.totalCamisetas, 'camiseta', 'camisetas')}</small>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
             <ul className="pedidos-camisetas__rows" data-refreshing={isRefreshing}>
               {pessoasVisiveis.map(pessoa => (
