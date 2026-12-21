@@ -36,6 +36,12 @@ VALUES ('78000000-0000-0000-0000-000000000001', '38000000-0000-0000-0000-0000000
 -- Reproduz os privilégios de tabela da produção, ausentes no banco do CI, para que
 -- o resultado dependa somente das policies.
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.equipe_confirmacoes TO authenticated;
+-- As policies de coordenador consultam estas tabelas com o papel do usuário.
+GRANT SELECT ON TABLE
+  public.usuario_grupos,
+  public.grupo_permissoes,
+  public.permissoes
+TO authenticated;
 
 -- Usuário sem perfil: a alteração não alcança nenhuma linha.
 SELECT set_config('request.jwt.claim.sub', '18000000-0000-0000-0000-000000000002', true);
