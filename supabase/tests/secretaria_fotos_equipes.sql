@@ -33,6 +33,10 @@ VALUES
 INSERT INTO public.equipe_confirmacoes (id, equipe_id, encontro_id, confirmado_por)
 VALUES ('78000000-0000-0000-0000-000000000001', '38000000-0000-0000-0000-000000000001', '28000000-0000-0000-0000-000000000001', '18000000-0000-0000-0000-000000000001');
 
+-- Reproduz os privilégios de tabela da produção, ausentes no banco do CI, para que
+-- o resultado dependa somente das policies.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.equipe_confirmacoes TO authenticated;
+
 -- Usuário sem perfil: a alteração não alcança nenhuma linha.
 SELECT set_config('request.jwt.claim.sub', '18000000-0000-0000-0000-000000000002', true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
