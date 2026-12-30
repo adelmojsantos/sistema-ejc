@@ -58,3 +58,12 @@ export function isoDateToMasked(iso: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
     return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
 }
+
+/**
+ * Formata uma data sem horário (YYYY-MM-DD) como dd/mm/aaaa para exibição e relatórios.
+ * Não usa `new Date(iso)`, que interpreta a data em UTC e, no Brasil, mostra o dia anterior.
+ */
+export function formatDateOnly(iso: string | null | undefined): string {
+    const match = /^(\d{4,})-(\d{2})-(\d{2})/.exec(iso ?? '');
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : '—';
+}

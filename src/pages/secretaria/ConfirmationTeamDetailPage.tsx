@@ -38,6 +38,7 @@ import { exportConfigService } from '../../services/exportConfigService';
 import { RecepcaoDadosModal } from '../../components/coordenador/RecepcaoDadosModal';
 import { RecreacaoDadosModal } from '../../components/coordenador/RecreacaoDadosModal';
 import { recepcaoService } from '../../services/recepcaoService';
+import { formatDateOnly } from '../../utils/dateUtils';
 import { formatPlate } from '../../utils/plateUtils';
 import type { RecreacaoDados } from '../../types/recreacao';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -443,7 +444,7 @@ export function ConfirmationTeamDetailPage() {
         '#': index + 1,
         'Nome Completo': p.pessoas.nome_completo,
         'Função': p.coordenador ? 'Coordenador' : 'Integrante',
-        'Nascimento': p.pessoas.data_nascimento ? new Date(p.pessoas.data_nascimento).toLocaleDateString('pt-BR') : '—',
+        'Nascimento': formatDateOnly(p.pessoas.data_nascimento),
         'Email': p.pessoas.email || '—',
         'Telefone': formatTelefone(p.pessoas.telefone),
         'Endereço': p.pessoas.endereco || '—',
