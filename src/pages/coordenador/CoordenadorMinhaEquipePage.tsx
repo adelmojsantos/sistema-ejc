@@ -64,6 +64,7 @@ import type { RecepcaoDados } from '../../types/recepcao';
 import type { RecreacaoDados } from '../../types/recreacao';
 import { formatBRL } from '../../utils/currencyUtils';
 import { formatChildAge } from '../../utils/ageUtils';
+import { formatDateOnly } from '../../utils/dateUtils';
 import { PixPaymentInfo } from '../../components/financeiro/PixPaymentInfo';
 import { PaymentProofGalleryModal } from '../../components/compras/PaymentProofGalleryModal';
 import { EquipeMapaModal } from '../../components/coordenador/EquipeMapaModal';
@@ -730,7 +731,7 @@ export function CoordenadorMinhaEquipePage() {
         '#': idx + 1,
         'Nome Completo': p.nome_completo || '—',
         'Função': m.coordenador ? 'Coordenador' : 'Encontreiro(a)',
-        'Nascimento': p.data_nascimento ? new Date(p.data_nascimento).toLocaleDateString('pt-BR') : '—',
+        'Nascimento': formatDateOnly(p.data_nascimento),
         'Email': p.email || '—',
         'Telefone': formatTelefone(p.telefone),
         'Endereço': p.endereco || '—',
